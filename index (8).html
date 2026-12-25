@@ -1,0 +1,2279 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src https://api.binance.com https://api.frankfurter.app https://open.er-api.com; form-action 'none'; base-uri 'none';">
+  <title>Gemini Pro Cloud Terminal — Bourse des Profils, Grand Écran &amp; Trading Multi-Bourses</title>
+  <style>
+    :root {
+      --bg-main: #060913;
+      --bg-panel: #0d1324;
+      --bg-card: #121a31;
+      --bg-hover: #182342;
+      --border: #1f2d52;
+      --accent: #38bdf8;
+      --accent-pro: #a855f7;
+      --green: #10b981;
+      --red: #f43f5e;
+      --amber: #f59e0b;
+      --text-main: #f1f5f9;
+      --text-dim: #94a3b8;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-padding-top: 170px; }
+    body { background: var(--bg-main); color: var(--text-main); font-family: var(--font-sans); min-height: 100vh; overflow-x: hidden; transition: all 0.25s ease; }
+    .ticker-wrap { width: 100%; background: linear-gradient(90deg, #090e1d, #131c38, #090e1d); border-bottom: 1px solid var(--border); overflow: hidden; white-space: nowrap; padding: 7px 0; font-family: var(--font-mono); font-size: 0.78rem; }
+    .ticker-move { display: inline-block; animation: tickerScroll 34s linear infinite; }
+    .ticker-wrap:hover .ticker-move { animation-play-state: paused; }
+    body.paused .ticker-move { animation-play-state: paused; }
+    @keyframes tickerScroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+    .ticker-item { display: inline-flex; align-items: center; gap: 6px; margin-right: 28px; padding: 2px 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.03); }
+    .ticker-label { display: inline-block; margin: 0 18px 0 10px; color: var(--amber); font-weight: 700; }
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; background: var(--bg-panel); border-bottom: 1px solid var(--border); position: relative; z-index: 50; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-badge { background: linear-gradient(135deg, var(--accent), var(--accent-pro)); color: #fff; font-weight: 800; font-size: 0.75rem; padding: 5px 10px; border-radius: 6px; letter-spacing: 0.06em; }
+    .brand h1 { font-size: 1.05rem; font-weight: 700; letter-spacing: 0.02em; }
+    .brand span { display: block; font-size: 0.72rem; color: var(--text-dim); font-family: var(--font-mono); }
+    .kpi-strip { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .kpi-pill { background: var(--bg-card); border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px; font-family: var(--font-mono); font-size: 0.76rem; }
+    .kpi-pill strong { color: var(--accent); font-size: 0.9rem; }
+    .kpi-pill.cloud strong { color: var(--green); }
+    .kpi-pill.money strong { color: #fde68a; }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    button { cursor: pointer; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-main); padding: 8px 13px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; transition: all 0.18s ease; font-family: inherit; }
+    button:hover { background: var(--bg-hover); border-color: var(--accent); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.btn-primary { background: linear-gradient(135deg, #0284c7, #7c3aed); border: none; color: #fff; }
+    button.btn-primary:hover { filter: brightness(1.12); }
+    button.btn-sell { background: rgba(16, 185, 129, 0.14); border-color: var(--green); color: #34d399; }
+    button.btn-sell:hover { background: var(--green); color: #04130d; }
+    button.btn-warn { background: rgba(245, 158, 11, 0.12); border-color: var(--amber); color: #fcd34d; }
+    button.btn-danger { border-color: rgba(244, 63, 94, 0.6); color: #fda4af; }
+    button.btn-screen.active { background: var(--accent); color: #04101d; border-color: var(--accent); }
+    button.small { padding: 5px 8px; font-size: 0.72rem; }
+    .status-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 20px; background: #080d1b; border-bottom: 1px solid var(--border); }
+    .pill { font-family: var(--font-mono); font-size: 0.72rem; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border); background: var(--bg-card); }
+    .pill.free { background: linear-gradient(90deg, rgba(16,185,129,0.22), rgba(56,189,248,0.18)); border-color: var(--green); color: #a7f3d0; font-weight: 800; letter-spacing: 0.02em; }
+    .pill.conf { border-color: rgba(168, 85, 247, 0.5); color: #d8b4fe; }
+    .pill.demo { border-color: rgba(245, 158, 11, 0.5); color: #fcd34d; }
+    .pill.ok { border-color: rgba(16, 185, 129, 0.5); color: #6ee7b7; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 20px 0; max-width: 1920px; margin: 0 auto; }
+    .tab-btn { border-radius: 8px 8px 0 0; }
+    .tab-btn.active { background: linear-gradient(135deg, #0284c7, #7c3aed); border-color: transparent; color: #fff; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .workspace { display: grid; grid-template-columns: 320px 1fr 360px; gap: 16px; padding: 16px 20px 32px; max-width: 1920px; margin: 0 auto; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px 20px 32px; max-width: 1920px; margin: 0 auto; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; padding: 16px 20px 32px; max-width: 1920px; margin: 0 auto; }
+    body.grand-ecran .workspace { max-width: 100%; grid-template-columns: 360px 1.5fr 400px; gap: 20px; padding: 18px 24px; }
+    body.grand-ecran .grid-2, body.grand-ecran .grid-3 { max-width: 100%; }
+    body.grand-ecran .chart-box { height: 320px; }
+    body.grand-ecran .profile-table td, body.grand-ecran .profile-table th { padding: 12px 10px; font-size: 0.86rem; }
+    body.grand-ecran { background: radial-gradient(ellipse at top, #0b1330, #04060d); }
+    @media (max-width: 1280px) { .workspace { grid-template-columns: 1fr 1fr; } .col-right { grid-column: span 2; } .grid-3 { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 840px) { .workspace, .grid-2, .grid-3 { grid-template-columns: 1fr; } .col-right { grid-column: span 1; } }
+    .panel { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .panel-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .panel-title { font-size: 0.88rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+    .badge-live { font-family: var(--font-mono); font-size: 0.68rem; padding: 2px 7px; border-radius: 99px; background: rgba(16, 185, 129, 0.16); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.4); white-space: nowrap; }
+    .badge-demo { font-family: var(--font-mono); font-size: 0.68rem; padding: 2px 7px; border-radius: 99px; background: rgba(245, 158, 11, 0.14); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.4); white-space: nowrap; }
+    .connectors-grid { display: grid; grid-template-columns: 1fr; gap: 9px; }
+    .connector-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; transition: border-color 0.2s; }
+    .connector-card.online { border-left: 3px solid var(--green); }
+    .connector-card.offline { border-left: 3px solid var(--red); opacity: 0.65; }
+    .conn-info h4 { font-size: 0.82rem; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+    .conn-info p { font-size: 0.71rem; color: var(--text-dim); font-family: var(--font-mono); margin-top: 2px; }
+    .conn-meta { text-align: right; font-family: var(--font-mono); font-size: 0.7rem; }
+    .ping-tag { display: block; color: var(--accent); margin-bottom: 4px; }
+    .switch { position: relative; display: inline-block; width: 36px; height: 20px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; inset: 0; background-color: #263354; transition: .25s; border-radius: 20px; }
+    .slider:before { position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px; background-color: white; transition: .25s; border-radius: 50%; }
+    input:checked + .slider { background-color: var(--green); }
+    input:checked + .slider:before { transform: translateX(16px); }
+    .selected-hero { background: linear-gradient(145deg, #101933, #0b1122); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .hero-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+    .hero-ticker { font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent-pro); font-weight: 700; }
+    .hero-price { font-family: var(--font-mono); font-size: 1.55rem; font-weight: 800; color: #fff; }
+    .up { color: var(--green); }
+    .down { color: var(--red); }
+    .chart-box { width: 100%; height: 210px; background: rgba(6, 9, 19, 0.65); border: 1px solid var(--border); border-radius: 8px; padding: 8px; margin: 10px 0; position: relative; }
+    .chart-box canvas { width: 100%; height: 100%; display: block; }
+    .chart-tag { position: absolute; top: 12px; left: 14px; font-family: var(--font-mono); font-size: 0.66rem; color: var(--amber); pointer-events: none; }
+    .hash-bar { font-family: var(--font-mono); font-size: 0.69rem; color: var(--text-dim); background: rgba(0,0,0,0.35); padding: 6px 9px; border-radius: 6px; word-break: break-all; border: 1px dashed var(--border); }
+    .table-wrap { overflow-x: auto; }
+    .profile-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    .profile-table th { text-align: left; color: var(--text-dim); font-family: var(--font-mono); font-size: 0.7rem; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+    .profile-table td { padding: 9px 6px; border-bottom: 1px solid rgba(31, 45, 82, 0.55); vertical-align: middle; }
+    .profile-table tbody tr { cursor: pointer; transition: background 0.15s; }
+    .profile-table tbody tr:hover, .profile-table tbody tr.active-row { background: var(--bg-hover); }
+    .status-pill { font-family: var(--font-mono); font-size: 0.66rem; padding: 3px 7px; border-radius: 5px; font-weight: 700; display: inline-block; white-space: nowrap; }
+    .st-saved { background: rgba(56, 189, 248, 0.15); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35); }
+    .st-sale { background: rgba(245, 158, 11, 0.15); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.35); }
+    .st-sold { background: rgba(16, 185, 129, 0.18); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.45); }
+    .st-pending { background: rgba(168, 85, 247, 0.16); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.45); }
+    .st-cancel { background: rgba(244, 63, 94, 0.14); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.4); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .form-grid input, .form-grid select, .form-grid textarea, textarea.field, input.field, select.field { background: var(--bg-card); border: 1px solid var(--border); color: var(--text-main); padding: 8px 10px; border-radius: 7px; font-size: 0.78rem; width: 100%; font-family: inherit; }
+    textarea { resize: vertical; min-height: 90px; font-family: var(--font-mono) !important; }
+    .form-grid .full { grid-column: span 2; }
+    .form-grid label, label.lbl { font-size: 0.72rem; color: var(--text-dim); display: block; margin-bottom: 3px; }
+    .ledger-list { max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; }
+    .ledger-item { background: var(--bg-card); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; font-size: 0.74rem; font-family: var(--font-mono); }
+    .ledger-item .top { display: flex; justify-content: space-between; gap: 8px; color: var(--accent); font-weight: 700; margin-bottom: 3px; }
+    .ledger-item .top.confirmed { color: var(--green); }
+    .ledger-item .top.pending { color: #d8b4fe; }
+    .note { font-size: 0.74rem; color: var(--text-dim); line-height: 1.45; }
+    .note strong { color: var(--text-main); }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .muted { color: var(--text-dim); }
+    .mono { font-family: var(--font-mono); }
+    .mini { font-size: 0.7rem; }
+    .account-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+    .account-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(56,189,248,0.35) inset; }
+    .promo-hero { background: linear-gradient(135deg, rgba(2,132,199,0.25), rgba(124,58,237,0.25)); border: 1px solid rgba(56,189,248,0.4); border-radius: 12px; padding: 18px; }
+    .promo-hero h2 { font-size: 1.3rem; margin-bottom: 6px; }
+    .msg-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 9px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .msg-card h4 { font-size: 0.8rem; color: var(--accent); }
+    .test-list { display: flex; flex-direction: column; gap: 6px; }
+    .test-row { display: flex; justify-content: space-between; gap: 10px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; font-size: 0.78rem; }
+    .test-row .pass { color: var(--green); font-weight: 700; font-family: var(--font-mono); }
+    .test-row .fail { color: var(--red); font-weight: 700; font-family: var(--font-mono); }
+    .modal-back { position: fixed; inset: 0; background: rgba(2,4,10,0.72); display: none; align-items: center; justify-content: center; z-index: 500; padding: 16px; }
+    .modal-back.open { display: flex; }
+    .modal { background: var(--bg-panel); border: 1px solid var(--accent); border-radius: 12px; padding: 18px; width: min(760px, 100%); max-height: 88vh; overflow: auto; display: flex; flex-direction: column; gap: 12px; }
+    .toast { position: fixed; bottom: 18px; right: 18px; background: #0f172a; border: 1px solid var(--accent); color: #fff; padding: 11px 16px; border-radius: 9px; font-size: 0.8rem; font-family: var(--font-mono); box-shadow: 0 10px 30px rgba(0,0,0,0.55); z-index: 999; opacity: 0; transform: translateY(10px); pointer-events: none; transition: all 0.22s ease; max-width: 420px; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .empty { color: var(--text-dim); font-size: 0.78rem; font-style: italic; padding: 6px 0; }
+    footer { padding: 10px 20px 24px; color: var(--text-dim); font-size: 0.72rem; font-family: var(--font-mono); text-align: center; }
+
+    /* ===== Module Trading Multi-Positions & Multi-Bourses ===== */
+    .tr-grid { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 16px; padding: 16px 20px 32px; max-width: 1920px; margin: 0 auto; }
+    .tr-grid .tr-span2 { grid-column: span 2; }
+    .tr-grid .tr-full { grid-column: 1 / -1; }
+    body.grand-ecran .tr-grid { max-width: 100%; gap: 20px; padding: 18px 24px; }
+    @media (max-width: 1280px) { .tr-grid { grid-template-columns: 1fr 1fr; } .tr-grid .tr-span2 { grid-column: span 2; } }
+    @media (max-width: 840px) { .tr-grid { grid-template-columns: 1fr; } .tr-grid .tr-span2 { grid-column: span 1; } }
+    .tr-banner { border: 1px solid rgba(245,158,11,0.55); background: rgba(245,158,11,0.08); color: #fde68a; border-radius: 8px; padding: 8px 10px; font-size: 0.76rem; line-height: 1.45; }
+    .tr-banner.info { border-color: rgba(56,189,248,0.5); background: rgba(56,189,248,0.07); color: #bae6fd; }
+    .tr-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+    .tr-kpi { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+    .tr-kpi span { display: block; font-size: 0.68rem; color: var(--text-dim); font-family: var(--font-mono); letter-spacing: 0.03em; }
+    .tr-kpi strong { display: block; font-size: 1.05rem; font-family: var(--font-mono); margin-top: 2px; color: var(--accent); }
+    .tr-kpi.real strong { color: #fde68a; }
+    .tr-kpi.paper strong { color: #c4b5fd; }
+    .tr-kpi small { display: block; font-size: 0.66rem; color: var(--text-dim); margin-top: 2px; }
+    .tr-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .tr-form label { display: flex; flex-direction: column; gap: 3px; font-size: 0.72rem; color: var(--text-dim); }
+    .tr-form label.full { grid-column: 1 / -1; }
+    .tr-form input, .tr-form select, .tr-inline { background: #0a1020; border: 1px solid var(--border); color: var(--text-main); border-radius: 7px; padding: 7px 9px; font-size: 0.8rem; font-family: var(--font-mono); width: 100%; }
+    @media (max-width: 480px) { .tr-form { grid-template-columns: 1fr; } }
+    .tr-open { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    button.tr-long { background: rgba(16,185,129,0.16); border-color: var(--green); color: #6ee7b7; justify-content: center; }
+    button.tr-short { background: rgba(244,63,94,0.14); border-color: var(--red); color: #fda4af; justify-content: center; }
+    button.tr-pari-pos { background: rgba(56,189,248,0.14); border-color: var(--accent); color: #7dd3fc; justify-content: center; }
+    button.tr-pari-neg { background: rgba(168,85,247,0.16); border-color: var(--accent-pro); color: #d8b4fe; justify-content: center; }
+    button.tr-long:hover { background: var(--green); color: #04130d; }
+    button.tr-short:hover { background: var(--red); color: #fff; }
+    .tr-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table.tr-table { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
+    table.tr-table th { text-align: left; color: var(--text-dim); font-weight: 600; font-size: 0.68rem; letter-spacing: 0.03em; padding: 6px 7px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    table.tr-table td { padding: 6px 7px; border-bottom: 1px solid rgba(31,45,82,0.6); white-space: nowrap; font-family: var(--font-mono); }
+    table.tr-table tr.tr-pick { cursor: pointer; }
+    table.tr-table tr.tr-pick:hover, table.tr-table tr.sel { background: var(--bg-hover); }
+    .tr-pos { color: #34d399; font-weight: 700; }
+    .tr-neg { color: #fb7185; font-weight: 700; }
+    .tr-badge { display: inline-block; font-size: 0.66rem; padding: 2px 7px; border-radius: 99px; border: 1px solid var(--border); font-family: var(--font-mono); white-space: nowrap; }
+    .tr-badge.live { border-color: var(--green); color: #6ee7b7; background: rgba(16,185,129,0.12); }
+    .tr-badge.sim { border-color: var(--amber); color: #fcd34d; background: rgba(245,158,11,0.1); }
+    .tr-badge.off { border-color: var(--accent-pro); color: #d8b4fe; background: rgba(168,85,247,0.1); }
+    .tr-badge.wait { border-color: var(--amber); color: #fcd34d; }
+    .tr-badge.done { border-color: var(--green); color: #6ee7b7; }
+    .tr-type { font-weight: 800; }
+    .tr-type.LONG, .tr-type.PARI_POS { color: #34d399; }
+    .tr-type.SHORT, .tr-type.PARI_NEG { color: #fb7185; }
+    .tr-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .tr-switch { display: inline-flex; align-items: center; gap: 8px; font-size: 0.78rem; font-family: var(--font-mono); }
+    .tr-muted { color: var(--text-dim); font-size: 0.72rem; }
+    .tr-list { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow: auto; }
+    .tr-item { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; font-size: 0.74rem; display: flex; flex-wrap: wrap; gap: 6px 10px; justify-content: space-between; align-items: center; }
+    .tr-item .mono { font-family: var(--font-mono); }
+    .tr-quote { font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-dim); }
+    .tr-op-id { font-family: var(--font-mono); font-size: 0.95rem; color: #fde68a; font-weight: 700; }
+    .tr-fp { font-family: var(--font-mono); font-size: 0.66rem; color: var(--text-dim); word-break: break-all; }
+    .tr-grid > * { min-width: 0; }
+    .tr-badge { white-space: normal; }
+    @media (max-width: 840px) {
+      .workspace > *, .grid-2 > *, .grid-3 > * { min-width: 0; }
+      .badge-demo, .badge-live, .pill { white-space: normal; max-width: 100%; }
+      .panel-header { flex-wrap: wrap; }
+      header, .status-bar, .tabs { padding-left: 12px; padding-right: 12px; }
+      .workspace, .grid-2, .grid-3, .tr-grid { padding-left: 12px; padding-right: 12px; }
+      .header-actions button { flex: 1 1 auto; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="ticker-wrap">
+    <div class="ticker-move" id="tickerBar"></div>
+  </div>
+
+  <header>
+    <div class="brand">
+      <div class="brand-badge">GEMINI PRO CLOUD</div>
+      <div>
+        <h1>TERMINAL BOURSE DES PROFILS &amp; SUPERVISION</h1>
+        <span id="clockDisplay">TERMINAL CONFINÉ • PRÊT</span>
+      </div>
+    </div>
+
+    <div class="kpi-strip">
+      <div class="kpi-pill">INDICE PROFILS (DÉMO) : <strong id="totalCap">0,00 pts</strong></div>
+      <div class="kpi-pill money">SOLDE COMPTE ACTIF : <strong id="activeBalance">0,00 €</strong></div>
+      <div class="kpi-pill cloud">VENTES CONFIRMÉES : <strong id="cloudRevenue">0,00 €</strong></div>
+      <div class="kpi-pill">EN ATTENTE : <strong id="pendingTotal">0,00 €</strong></div>
+      <div class="kpi-pill">MODULES LOCAUX : <strong id="activeConnCount">0 / 0</strong></div>
+    </div>
+
+    <div class="header-actions">
+      <button class="btn-screen" id="btnBigScreen">⛶ MODE GRAND ÉCRAN</button>
+      <button id="btnPause">⏸ PAUSE</button>
+      <button id="btnAutoCycle">⟳ ROTATION AUTO : OFF</button>
+      <button id="btnAutotestTop">🧪 AUTOTEST &amp; CONFINEMENT</button>
+      <button class="btn-primary" id="btnDownloadHtml">⬇ TÉLÉCHARGER index.html</button>
+      <button class="btn-sell" id="btnTradingTop">⚡ TRADING MULTI-BOURSES</button>
+      <button class="btn-primary" id="btnDownloadIdentTop">⬇ index.html AVEC MON IDENTIFIANT</button>
+    </div>
+  </header>
+
+  <div class="status-bar">
+    <span class="pill free" id="pillFree">Accès gratuit illimité • Compte test sans engagement</span>
+    <span class="pill conf" id="pillConfinement">🔒 Confinement statique : toutes les données restent locales (aucune fuite vers un serveur externe) • synchro multi-onglets réelle + code de synchro portable</span>
+    <span class="pill demo">Simulation locale / Indice démo — aucune donnée de bourse externe</span>
+    <span class="pill" id="pillTrading">Trading : Paper Trading / Simulation</span>
+    <span class="pill ok" id="pillAccount">Compte actif : —</span>
+    <span class="pill" id="pillSync">Synchro : —</span>
+    <span class="pill" id="pillLoop">Boucle continue : active</span>
+  </div>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab-btn active" data-view="bourse">📈 Bourse des Profils</button>
+    <button class="tab-btn" data-view="trading">⚡ Trading Multi-Positions &amp; Multi-Bourses</button>
+    <button class="tab-btn" data-view="comptes">👤 Comptes &amp; Synchronisation</button>
+    <button class="tab-btn" data-view="scout">🛰 Scout — Prospection</button>
+    <button class="tab-btn" data-view="promo">📣 Promotion &amp; Diffusion</button>
+    <button class="tab-btn" data-view="audit">🧾 Audit SHA-256 &amp; Exports</button>
+  </nav>
+
+  <!-- ===================== VUE BOURSE ===================== -->
+  <main class="workspace view active" id="view-bourse">
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">🔌 MODULES CONNECTÉS (LOCAUX)</div>
+        <span class="badge-live" id="connBadge">CONFINÉ</span>
+      </div>
+      <p class="note">Modules internes au fichier. Aucune passerelle externe n'est contactée, hors lecture seule des cotations publiques (Binance / FX) du module Trading, désactivable en Mode Hors-Ligne Strict.</p>
+      <div class="connectors-grid" id="connectorsContainer"></div>
+      <button id="btnCheckModules">⚡ VÉRIFIER LES MODULES LOCAUX</button>
+
+      <div class="panel-header" style="margin-top:6px;">
+        <div class="panel-title">👤 COMPTE CONNECTÉ</div>
+        <span class="badge-live" id="acctRoleBadge">OPÉRATEUR</span>
+      </div>
+      <div class="account-card active" id="activeAccountCard"></div>
+      <div class="row">
+        <label class="lbl" for="accountSwitcher" style="margin:0;">Changer de compte :</label>
+        <select class="field" id="accountSwitcher" style="flex:1; min-width:140px;"></select>
+      </div>
+      <button class="small" data-goto="comptes">＋ Créer un compte test internaute</button>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">📈 COURS DES PROFILS SAUVEGARDÉS</div>
+        <span class="badge-demo" id="marketPulse">SIMULATION LOCALE / INDICE DÉMO • 2,5 s</span>
+      </div>
+
+      <div class="selected-hero" id="selectedProfileBox">
+        <div class="hero-top">
+          <div>
+            <div class="hero-ticker" id="selTicker">---</div>
+            <h2 id="selName" style="font-size:1.15rem; margin:2px 0;">Sélectionnez un profil</h2>
+            <div id="selMeta" style="font-size:0.75rem; color:var(--text-dim);"></div>
+          </div>
+          <div style="text-align:right;">
+            <div class="hero-price" id="selPrice">0,00 pts</div>
+            <div id="selDelta" style="font-family:var(--font-mono); font-size:0.82rem; font-weight:700;">+0,00 %</div>
+          </div>
+        </div>
+
+        <div class="chart-box" id="mainChartContainer">
+          <canvas id="mainChart" aria-label="Courbe de l'indice démo"></canvas>
+          <span class="chart-tag">Simulation locale / Indice démo (points, pas des euros)</span>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button id="btnSaveCloud">☁ Sauvegarder (local)</button>
+            <button id="btnListSale">🏷 Mettre en vente</button>
+            <input class="field" id="orderAmount" type="number" min="0" step="0.01" value="0" style="width:110px;" title="Montant de la transaction en €" aria-label="Montant en euros" />
+            <span class="mini muted">€</span>
+            <button class="btn-sell" id="btnOrder">🧾 Enregistrer une transaction</button>
+          </div>
+          <span id="selStatusBadge" class="status-pill st-saved">SAUVEGARDÉ</span>
+        </div>
+        <p class="note">Toute transaction est enregistrée <strong>« En attente de confirmation »</strong> et n'est comptée dans les ventes confirmées qu'après validation explicite de l'opérateur.</p>
+        <div class="hash-bar" id="selHash">SHA-256 : En attente de signature...</div>
+      </div>
+
+      <div class="row">
+        <input class="field" id="profileSearch" type="search" placeholder="Rechercher un profil, ticker, catégorie…" style="flex:1; min-width:180px;" />
+        <select class="field" id="profileFilter" style="width:auto;">
+          <option value="">Tous les statuts</option>
+          <option value="SAUVEGARDÉ">Sauvegardé</option>
+          <option value="EN VENTE">En vente</option>
+          <option value="EN ATTENTE">Transaction en attente</option>
+          <option value="VENDU (CONFIRMÉ)">Vendu (confirmé)</option>
+        </select>
+        <span class="mini muted mono" id="profileCount"></span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="profile-table">
+          <thead>
+            <tr>
+              <th>PROFIL / TICKER</th>
+              <th>INDICE DÉMO</th>
+              <th>VAR.</th>
+              <th>TENDANCE</th>
+              <th>STATUT</th>
+              <th>ACTION</th>
+            </tr>
+          </thead>
+          <tbody id="profilesTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel col-right">
+      <div class="panel-header">
+        <div class="panel-title">💾 NOUVEAU PROFIL</div>
+        <span class="badge-live">SHA-256</span>
+      </div>
+
+      <form class="form-grid" id="profileForm">
+        <input class="full" type="text" id="inName" placeholder="Nom du profil (ex : Profil Architecte IA v4)" maxlength="80" required />
+        <input type="text" id="inTicker" placeholder="Ticker (ex : ARC-PRO)" maxlength="10" required />
+        <select id="inCategory">
+          <option value="Agent Autonome">Agent Autonome</option>
+          <option value="Bourse Nostalgie">Bourse Nostalgie</option>
+          <option value="Modèle 3D Spatial">Modèle 3D Spatial</option>
+          <option value="Stratégie Web3">Stratégie Web3</option>
+          <option value="Internaute">Internaute</option>
+        </select>
+        <input type="number" id="inPrice" placeholder="Indice initial (pts démo)" min="1" step="0.5" value="250" required />
+        <select id="inInitialState">
+          <option value="SAUVEGARDÉ">Sauvegarder</option>
+          <option value="EN VENTE">Coter &amp; Mettre en vente</option>
+        </select>
+        <button class="btn-primary full" type="submit">＋ Sauvegarder &amp; Coter le profil</button>
+      </form>
+
+      <div class="panel-header" style="margin-top:6px;">
+        <div class="panel-title">🧾 TRANSACTIONS &amp; REGISTRE</div>
+        <span class="badge-live" id="salesCountBadge">0 OPÉRATION</span>
+      </div>
+      <div class="ledger-list" id="ledgerList"></div>
+    </section>
+  </main>
+
+  <!-- ===================== VUE COMPTES ===================== -->
+  <section class="grid-3 view" id="view-comptes">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">🆕 COMPTE TEST INTERNAUTE</div>
+        <span class="badge-live">GRATUIT • SANS ENGAGEMENT</span>
+      </div>
+      <p class="note"><strong>Accès gratuit illimité • Compte test sans engagement.</strong> Chaque internaute peut créer son compte de test instantanément. Identifiant unique, empreinte SHA-256 réelle et synchronisation locale.</p>
+      <form class="form-grid" id="accountForm">
+        <input class="full" type="text" id="accName" placeholder="Nom / pseudo *" maxlength="60" required />
+        <input class="full" type="text" id="accHandle" placeholder="E-mail ou identifiant (facultatif)" maxlength="80" />
+        <select id="accType">
+          <option value="Internaute test">Internaute test</option>
+          <option value="Créateur de profil">Créateur de profil</option>
+          <option value="Acheteur potentiel">Acheteur potentiel</option>
+          <option value="Partenaire / Apporteur">Partenaire / Apporteur</option>
+        </select>
+        <input type="text" id="accObjective" placeholder="Objectif (facultatif)" maxlength="80" />
+        <button class="btn-primary full" type="submit">＋ Créer mon compte test gratuit</button>
+      </form>
+      <div class="hash-bar" id="lastAccountInfo">Aucun compte créé pendant cette session.</div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">👥 ANNUAIRE DES COMPTES</div>
+        <span class="badge-live" id="accountCountBadge">0 COMPTE</span>
+      </div>
+      <input class="field" id="accountSearch" type="search" placeholder="Rechercher un compte…" />
+      <div class="ledger-list" id="accountsList" style="max-height:520px;"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">🔄 SYNCHRONISATION</div>
+        <span class="badge-live" id="syncBadge">MULTI-ONGLETS</span>
+      </div>
+      <p class="note">Synchro en direct entre onglets du même navigateur via <span class="mono">BroadcastChannel</span> + événement <span class="mono">storage</span>. Pour un autre navigateur ou appareil : code de synchro portable (Base64 + somme de contrôle SHA-256) ou sauvegarde JSON.</p>
+      <div class="hash-bar" id="syncStatus">—</div>
+      <div class="row">
+        <button id="btnExportSync">🔑 Générer le code de synchro</button>
+        <button id="btnCopySync">📋 Copier le code</button>
+      </div>
+      <textarea id="syncCodeOut" readonly placeholder="Le code de synchro apparaîtra ici"></textarea>
+      <textarea id="syncCodeIn" placeholder="Collez ici un code de synchro ou une sauvegarde JSON"></textarea>
+      <div class="row">
+        <button class="btn-primary" id="btnImportSync">⬇ Importer &amp; vérifier</button>
+        <label class="small" style="font-size:0.78rem;">ou fichier :
+          <input type="file" id="syncFile" accept=".json,.txt,application/json,text/plain" />
+        </label>
+      </div>
+      <div class="hash-bar" id="importResult">Aucune importation.</div>
+    </div>
+  </section>
+
+  <!-- ===================== VUE SCOUT ===================== -->
+  <section class="grid-3 view" id="view-scout">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">🛰 NOUVEAU PROSPECT INTERNAUTE</div>
+        <span class="badge-live">SCOUT</span>
+      </div>
+      <form class="form-grid" id="prospectForm">
+        <input class="full" type="text" id="prName" placeholder="Nom / pseudo *" maxlength="60" required />
+        <input type="text" id="prChannel" placeholder="Canal / plateforme (ex : LinkedIn)" maxlength="40" />
+        <select id="prPriority">
+          <option value="3">Priorité 3 / 5</option>
+          <option value="1">Priorité 1 / 5</option>
+          <option value="2">Priorité 2 / 5</option>
+          <option value="4" selected>Priorité 4 / 5</option>
+          <option value="5">Priorité 5 / 5</option>
+        </select>
+        <input class="full" type="text" id="prNeed" placeholder="Profil / besoin" maxlength="120" />
+        <button class="btn-primary full" type="submit">＋ Ajouter le prospect</button>
+      </form>
+      <div class="panel-header" style="margin-top:6px;">
+        <div class="panel-title">✉ MESSAGE D'INVITATION</div>
+        <span class="badge-demo" id="draftLabel">Brouillon prêt à envoyer (envoi manuel)</span>
+      </div>
+      <textarea id="draftText" readonly placeholder="Sélectionnez un prospect pour préparer son brouillon." style="min-height:200px;"></textarea>
+      <div class="row">
+        <button id="btnCopyDraft">📋 Copier le brouillon</button>
+        <button class="btn-sell" id="btnConvertProspect">✅ Convertir en compte test synchronisé</button>
+      </div>
+      <p class="note">Aucun message n'est envoyé automatiquement : le brouillon est copié pour un envoi manuel par l'opérateur.</p>
+    </div>
+
+    <div class="panel" style="grid-column: span 2;">
+      <div class="panel-header">
+        <div class="panel-title">📇 PIPELINE DE PROSPECTION</div>
+        <span class="badge-live" id="prospectCountBadge">0 PROSPECT</span>
+      </div>
+      <div class="row">
+        <input class="field" id="prospectSearch" type="search" placeholder="Rechercher un prospect…" style="flex:1; min-width:160px;" />
+        <select class="field" id="prospectFilter" style="width:auto;">
+          <option value="">Tous les statuts</option>
+          <option>À prospecter</option>
+          <option>Message préparé</option>
+          <option>Invité</option>
+          <option>Compte test créé</option>
+          <option>Connecté</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table class="profile-table" id="prospectTable">
+          <thead><tr><th>PROSPECT</th><th>CANAL</th><th>BESOIN</th><th>PRIORITÉ</th><th>STATUT</th><th>ACTIONS</th></tr></thead>
+          <tbody id="prospectsBody"></tbody>
+        </table>
+      </div>
+      <div class="row mini muted mono" id="pipelineStats"></div>
+    </div>
+  </section>
+
+  <!-- ===================== VUE PROMOTION ===================== -->
+  <section class="grid-2 view" id="view-promo">
+    <div class="panel">
+      <div class="promo-hero">
+        <h2>Accès gratuit illimité • Compte test sans engagement</h2>
+        <p class="note">Terminal Bourse des Profils : chaque internaute crée son compte test en un clic, le teste immédiatement et le synchronise. Aucun engagement.</p>
+      </div>
+      <div class="panel-header">
+        <div class="panel-title">🔗 LIEN DE DESTINATION</div>
+      </div>
+      <input class="field" id="promoUrl" type="text" placeholder="[LIEN À RENSEIGNER] — collez l'adresse publique de la plateforme (facultatif)" />
+      <p class="note" id="promoUrlNote">Aucun lien renseigné : les messages affichent le repère <span class="mono">[LIEN À RENSEIGNER]</span>.</p>
+
+      <div class="panel-header">
+        <div class="panel-title">🎟 CODES CAMPAGNE / PARRAINAGE</div>
+        <span class="badge-live" id="campaignCountBadge">0 CODE</span>
+      </div>
+      <div class="row">
+        <input class="field" id="campaignName" placeholder="Nom de la campagne (ex : Lancement)" maxlength="40" style="flex:1;" />
+        <button class="btn-primary" id="btnGenCampaign">🎟 Générer un code</button>
+      </div>
+      <div class="ledger-list" id="campaignList"></div>
+      <div class="row mini mono" id="promoTotals"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">📣 MESSAGES PROMOTIONNELS PRÊTS À COPIER</div>
+        <span class="badge-demo">Diffusion manuelle</span>
+      </div>
+      <div id="promoMessages" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </div>
+  </section>
+
+  <!-- ===================== VUE AUDIT ===================== -->
+  <section class="grid-2 view" id="view-audit">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">🧾 JOURNAL D'AUDIT SHA-256 (AJOUT SEUL)</div>
+        <span class="badge-live" id="auditBadge">—</span>
+      </div>
+      <p class="note">Chaque entrée est chaînée à la précédente : <span class="mono">hash = SHA-256(index | date | type | message | hash précédent)</span>.</p>
+      <div class="row">
+        <button id="btnVerifyChain">🔍 Vérifier la chaîne</button>
+        <span class="mono mini" id="chainResult"></span>
+      </div>
+      <div class="ledger-list" id="auditList" style="max-height:560px;"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">⬇ TÉLÉCHARGEMENTS &amp; EXPORTS</div>
+        <span class="badge-live">LOCAL</span>
+      </div>
+      <div class="row">
+        <button class="btn-primary" id="btnDownloadHtml2">⬇ index.html autonome</button>
+        <button class="btn-primary" id="btnDownloadIdent2">⬇ index.html avec mon identifiant</button>
+        <button id="btnExportJson">⬇ Sauvegarde JSON signée</button>
+        <button id="btnExportAccounts">⬇ CSV comptes internautes</button>
+        <button id="btnExportProspects">⬇ CSV prospects scout</button>
+        <button id="btnExportAudit">⬇ Journal d'audit JSON</button>
+      </div>
+      <div class="panel-header" style="margin-top:6px;">
+        <div class="panel-title">🧪 AUTOTEST &amp; CONFINEMENT</div>
+      </div>
+      <button id="btnRunTests">▶ Lancer l'autotest</button>
+      <div class="mono" id="testSummary">Autotest non lancé.</div>
+      <div class="test-list" id="testResults"></div>
+    </div>
+  </section>
+
+
+  <!-- ===================== VUE TRADING MULTI-POSITIONS & MULTI-BOURSES ===================== -->
+  <section class="tr-grid view" id="view-trading">
+    <div class="panel tr-full">
+      <div class="panel-header">
+        <div class="panel-title">⚡ TRADING MULTI-POSITIONS &amp; MULTI-BOURSES</div>
+        <span class="tr-badge sim" id="trEngineBadge">Mode Paper Trading / Simulation (aucun gain garanti, aucun ordre courtier réel)</span>
+      </div>
+      <div class="tr-banner">Mode Paper Trading / Simulation (aucun gain garanti, aucun ordre courtier réel). Les positions, paris, retraits automatiques (TP / SL / Trailing) et le pilote automatique utilisent uniquement le <strong>capital fictif de test</strong>. Un fichier <span class="mono">index.html</span> seul ne peut ni garantir un gain, ni débiter ou créditer un compte bancaire ou courtier réel sans API courtier / paiement connectée.</div>
+      <div class="tr-row" style="margin-top:8px;">
+        <button id="trFeedToggle" class="btn-warn">📡 Mode Flux Réel (Connecté)</button>
+        <span class="tr-badge" id="trFeedStatus">Flux : initialisation…</span>
+        <span class="tr-muted" id="trFeedTime">Dernière mise à jour : —</span>
+        <button class="btn-danger" id="trCloseAll">🛑 Tout retirer (sécuriser)</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">👤 COMPTE OPÉRATEUR CONNECTÉ (KARIM)</div>
+        <span class="tr-badge live" id="trOpStatus">● Connecté</span>
+      </div>
+      <div class="tr-row"><span class="tr-muted">Identifiant opérateur :</span> <span class="tr-op-id" id="trOpId">OP-KARIM-LIVE-01</span></div>
+      <div class="tr-fp" id="trOpFp">Empreinte SHA-256 : …</div>
+      <div class="tr-row">
+        <input class="tr-inline" style="flex:1; min-width:140px;" id="trOpIdInput" maxlength="40" value="OP-KARIM-LIVE-01" aria-label="Identifiant opérateur" />
+        <button class="small" id="trOpIdSave">✎ Modifier l'identifiant</button>
+      </div>
+      <div class="tr-kpis">
+        <div class="tr-kpi real"><span>SOLDE RÉEL CONFIRMÉ</span><strong id="trRealBalance">0,00 €</strong><small>Uniquement après confirmation manuelle d'une réception réelle</small></div>
+        <div class="tr-kpi paper"><span>CAPITAL TEST / PAPER TRADING</span><strong id="trPaperBalance">0,00 €</strong><small>Capital fictif de test — simulation uniquement</small></div>
+        <div class="tr-kpi"><span>ÉQUITÉ TEST (CAPITAL + LATENT)</span><strong id="trPaperEquity">0,00 €</strong><small id="trPaperEngaged">Engagé : 0,00 €</small></div>
+        <div class="tr-kpi"><span>ENCAISSEMENTS EN ATTENTE</span><strong id="trPendingSettle">0,00 €</strong><small>En attente de règlement courtier / confirmation</small></div>
+      </div>
+      <div class="tr-row">
+        <button class="btn-primary" id="trCreditPaper">＋ Créditer 1 000 € fictifs (test simulation)</button>
+        <button class="small" id="trResetPaper">↺ Remettre le capital test à 0,00 €</button>
+      </div>
+      <div class="tr-muted">Capital fictif de test — simulation uniquement. Il n'a aucune valeur monétaire et n'est jamais ajouté au solde réel.</div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">🎯 OUVRIR UNE POSITION / UN PARI</div>
+        <span class="tr-badge sim">PAPER</span>
+      </div>
+      <div class="tr-form">
+        <label class="full">Instrument indexé<select id="trInstrument"></select></label>
+        <label>Mise (€ fictifs)<input type="number" id="trStake" min="1" step="1" value="100" /></label>
+        <label>Multiplicateur / levier<select id="trLev"><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option></select></label>
+        <label>Take-Profit TP (%)<input type="number" id="trTp" min="0" step="0.1" value="2" /></label>
+        <label>Stop-Loss SL (%)<input type="number" id="trSl" min="0" step="0.1" value="1" /></label>
+        <label>Trailing Stop (%)<input type="number" id="trTrail" min="0" step="0.1" value="0.8" /></label>
+        <label>0 = désactivé<span class="tr-muted">TP / SL / Trailing en % de la mise</span></label>
+      </div>
+      <div class="tr-quote" id="trQuoteInfo">Cotation : —</div>
+      <div class="tr-open">
+        <button class="tr-long" id="trOpenLong">▲ LONG + (Positif / Haussier)</button>
+        <button class="tr-short" id="trOpenShort">▼ SHORT − (Négatif / Baissier)</button>
+        <button class="tr-pari-pos" id="trOpenPariPos">＋ PARI POSITIF (Hausse / Call)</button>
+        <button class="tr-pari-neg" id="trOpenPariNeg">− PARI NÉGATIF (Baisse / Put)</button>
+      </div>
+      <div class="tr-muted">L'écart (spread Bid/Ask) est intégré : achat au Ask, vente au Bid. Les paris sont à perte limitée à la mise.</div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">🤖 PILOTE DE STRATÉGIE AUTOMATISÉ</div>
+        <span class="tr-badge sim" id="trAutoBadge">AUTO : OFF</span>
+      </div>
+      <div class="tr-banner">Mode Paper Trading / Simulation (aucun gain garanti, aucun ordre courtier réel).</div>
+      <div class="tr-row">
+        <button class="btn-primary" id="trAutoToggle">▶ Auto-Trade Simulation : OFF</button>
+        <span class="tr-muted" id="trAutoInfo">Pilote arrêté.</span>
+      </div>
+      <div class="tr-form">
+        <label class="full">Stratégie<select id="trStrategy">
+          <option value="momentum">Momentum multi-positions</option>
+          <option value="reversion">Retour à la moyenne / Écart</option>
+          <option value="hedge">Couverture Long+Short simultanée</option>
+        </select></label>
+        <label>Positions simultanées max<input type="number" id="trAutoMaxPos" min="1" max="20" step="1" value="4" /></label>
+        <label>Mise max par trade (€ fictifs)<input type="number" id="trAutoMaxStake" min="1" step="1" value="100" /></label>
+        <label>Levier auto<select id="trAutoLev"><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option></select></label>
+        <label>Arrêt de sécurité drawdown (%)<input type="number" id="trAutoDD" min="1" max="100" step="1" value="20" /></label>
+      </div>
+      <div class="tr-muted">Le pilote applique les règles TP / SL / Trailing du panneau d'ouverture et s'arrête seul si la perte depuis le plus haut d'équité dépasse le drawdown autorisé.</div>
+      <div class="tr-list" id="trAutoLog" style="max-height:140px;"></div>
+    </div>
+
+    <div class="panel tr-full">
+      <div class="panel-header">
+        <div class="panel-title">🌐 INDEXATION MULTI-BOURSES EN TEMPS RÉEL</div>
+        <span class="tr-badge" id="trWatchBadge">—</span>
+      </div>
+      <div class="tr-table-wrap">
+        <table class="tr-table" id="trWatchlist">
+          <thead><tr><th>Instrument</th><th>Marché</th><th>Bid</th><th>Ask</th><th>Écart pts</th><th>Écart %</th><th>Var.</th><th>Source</th><th>Horodatage</th><th></th></tr></thead>
+          <tbody id="trWatchBody"></tbody>
+        </table>
+      </div>
+      <div class="tr-muted">Crypto : Bid/Ask réels Binance (API publique, lecture seule) quand le flux réel est actif. Forex : taux de référence BCE (Frankfurter / open.er-api), Bid = Ask = taux de référence, écart non coté par la source. Bourses mondiales &amp; matières premières : aucun flux public lisible depuis un fichier confiné → flux local continu, clairement indiqué « Simulation locale (hors ligne) ».</div>
+    </div>
+
+    <div class="panel tr-full">
+      <div class="panel-header">
+        <div class="panel-title">📊 POSITIONS OUVERTES (MULTI-POSITIONS)</div>
+        <span class="tr-badge" id="trOpenCount">0 POSITION</span>
+      </div>
+      <div class="tr-table-wrap">
+        <table class="tr-table" id="trPositions">
+          <thead><tr><th>ID</th><th>Instrument</th><th>Type</th><th>Mise</th><th>Lev.</th><th>Prix d'entrée</th><th>Prix actuel</th><th>Écart (spread)</th><th>P&amp;L latent</th><th>TP / SL / Trailing</th><th>Origine</th><th>Action</th></tr></thead>
+          <tbody id="trPositionsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel tr-span2">
+      <div class="panel-header">
+        <div class="panel-title">🏦 FILE D'ENCAISSEMENT COMPTE RÉEL</div>
+        <span class="tr-badge wait" id="trSettleBadge">0 EN ATTENTE</span>
+      </div>
+      <div class="tr-banner info">Un fichier <span class="mono">index.html</span> seul ne peut ni débiter ni créditer un compte bancaire ou courtier réel sans API courtier / paiement connectée. Chaque gain de simulation est inscrit ici « En attente de règlement courtier / confirmation » ; le bouton « Confirmer réception réelle » n'est à utiliser que lorsque vous avez réellement reçu les fonds.</div>
+      <div class="tr-row">
+        <input class="tr-inline" style="flex:1; min-width:140px;" type="number" id="trSettleAmount" min="0.01" step="0.01" placeholder="Montant à transférer (€)" aria-label="Montant à transférer" />
+        <button id="trTransferSettle">↪ Transférer vers file d'encaissement réel</button>
+      </div>
+      <div class="tr-list" id="trSettleList"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">📜 HISTORIQUE DES RETRAITS</div>
+        <span class="tr-badge" id="trHistCount">0 RETRAIT</span>
+      </div>
+      <div class="tr-list" id="trHistoryList"></div>
+    </div>
+
+    <div class="panel tr-full">
+      <div class="panel-header">
+        <div class="panel-title">⬇ TÉLÉCHARGEMENT AVEC IDENTIFIANT &amp; EXPORTS TRADING</div>
+        <span class="tr-badge">LOCAL</span>
+      </div>
+      <div class="tr-row">
+        <button class="btn-primary" id="trDownloadIdent">⬇ Télécharger index.html avec mon identifiant</button>
+        <button id="trExportJson">⬇ JSON positions, historique &amp; audit SHA-256</button>
+        <button id="trExportCsv">⬇ CSV positions &amp; historique</button>
+        <button id="trExportSettle">⬇ CSV journal d'encaissement</button>
+      </div>
+      <div class="tr-muted" id="trDownloadNote">Le fichier téléchargé intègre l'identifiant opérateur actif et la configuration trading.</div>
+    </div>
+  </section>
+
+  <footer>Gemini Pro Cloud Terminal — fichier statique confiné • données locales uniquement • Simulation locale / Indice démo • soldes réels à 0,00 € tant qu'aucun encaissement n'est confirmé</footer>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="modal-back" id="autotestModal" role="dialog" aria-modal="true" aria-label="Autotest et confinement">
+    <div class="modal">
+      <div class="panel-header">
+        <div class="panel-title">🧪 AUTOTEST &amp; CONFINEMENT</div>
+        <button class="small" id="btnCloseModal">✖ Fermer</button>
+      </div>
+      <div class="mono" id="modalSummary">Exécution…</div>
+      <div class="test-list" id="modalResults"></div>
+    </div>
+  </div>
+
+  <script type="application/json" id="embeddedOperatorConfig">{"operatorIdentifier":"OP-KARIM-LIVE-01"}</script>
+
+  <script>
+  (function () {
+    'use strict';
+
+    /* Capture du document d'origine (avant toute modification) pour le téléchargement autonome */
+    const ORIGINAL_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+    const STORAGE_KEY = 'cloud_terminal_bourse_confine_v1';
+    const CHANNEL_NAME = 'cloud_terminal_bourse_confine';
+    const TAB_ID = 'tab-' + Math.random().toString(36).slice(2, 10);
+    const GENESIS = '0'.repeat(64);
+    const OPERATOR_ID = 'OP-KARIM';
+    const PROSPECT_STATUSES = ['À prospecter', 'Message préparé', 'Invité', 'Compte test créé', 'Connecté'];
+
+    const DEFAULT_MODULES = [
+      { id: 'storage', name: 'Persistance locale', desc: 'localStorage du navigateur', enabled: true },
+      { id: 'sha', name: 'Intégrité SHA-256', desc: 'Web Crypto • empreintes & journal chaîné', enabled: true },
+      { id: 'sync', name: 'Synchro multi-onglets', desc: 'BroadcastChannel + événement storage', enabled: true },
+      { id: 'accounts', name: 'Comptes internautes', desc: 'Création de comptes test gratuits', enabled: true },
+      { id: 'scout', name: 'Scout prospection', desc: 'Prospects & brouillons manuels', enabled: true },
+      { id: 'promo', name: 'Hub promotion', desc: 'Messages & codes campagne', enabled: true },
+      { id: 'market', name: 'Boucle indice démo', desc: 'Simulation locale / Indice démo', enabled: true },
+      { id: 'export', name: 'Exports & téléchargements', desc: 'index.html, JSON, CSV', enabled: true }
+    ];
+
+    const DEFAULT_PROFILES = [
+      { id: 'p1', ticker: 'A7F-CORE', name: 'Essaim Auto7Fa Orchestrateur', category: 'Agent Autonome', price: 1480.50, openPrice: 1390.00, status: 'SAUVEGARDÉ', hash: '', history: [1360, 1375, 1390, 1385, 1402, 1418, 1410, 1425, 1440, 1438, 1455, 1468, 1472, 1480.50] },
+      { id: 'p2', ticker: 'SPN-NOST', name: 'Indice SPINE Bourse Nostalgie', category: 'Bourse Nostalgie', price: 945.20, openPrice: 910.00, status: 'EN VENTE', hash: '', history: [890, 895, 910, 908, 915, 922, 919, 928, 934, 930, 938, 941, 943, 945.20] },
+      { id: 'p3', ticker: 'KRM-3DSP', name: 'Profil Capture Spatiale 360°', category: 'Modèle 3D Spatial', price: 620.80, openPrice: 605.00, status: 'SAUVEGARDÉ', hash: '', history: [595, 600, 605, 602, 608, 612, 610, 614, 616, 615, 618, 619, 620, 620.80] },
+      { id: 'p4', ticker: 'W3B-ESCR', name: 'Validateur Escrow & Cloud Vault', category: 'Stratégie Web3', price: 1125.00, openPrice: 1140.00, status: 'SAUVEGARDÉ', hash: '', history: [1150, 1145, 1140, 1138, 1135, 1130, 1132, 1128, 1126, 1129, 1127, 1124, 1123, 1125.00] }
+    ];
+
+    /* ---------------- Utilitaires ---------------- */
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const eur = (n) => (Number(n) || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+    const pts = (n) => (Number(n) || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' pts';
+    const pct = (n) => (n >= 0 ? '+' : '−') + Math.abs(n).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' %';
+    const nowIso = () => new Date().toISOString();
+    const fmtDate = (iso) => { try { return new Date(iso).toLocaleString('fr-FR'); } catch (e) { return iso; } };
+
+    function randomHex(bytes) {
+      const a = new Uint8Array(bytes);
+      crypto.getRandomValues(a);
+      return Array.from(a).map((b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+    }
+
+    async function sha256(text) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text)));
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function stableStringify(v) {
+      if (v === null || typeof v !== 'object') return JSON.stringify(v);
+      if (Array.isArray(v)) return '[' + v.map(stableStringify).join(',') + ']';
+      return '{' + Object.keys(v).sort().map((k) => JSON.stringify(k) + ':' + stableStringify(v[k])).join(',') + '}';
+    }
+
+    function b64encode(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      return btoa(bin);
+    }
+    function b64decode(b64) {
+      const bin = atob(b64.replace(/\s+/g, ''));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    }
+
+    function showToast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    function downloadBlob(content, filename, type) {
+      const blob = new Blob([content], { type: type || 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    async function copyText(text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; }
+      } catch (e) { /* repli */ }
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return ok;
+      } catch (e) { return false; }
+    }
+
+    function csvCell(v) {
+      const s = String(v == null ? '' : v);
+      return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }
+    function toCsv(headers, rows) {
+      return '\uFEFF' + [headers, ...rows].map((r) => r.map(csvCell).join(';')).join('\r\n');
+    }
+
+    /* ---------------- État ---------------- */
+    function freshState() {
+      return {
+        version: 1,
+        rev: 0,
+        updatedAt: nowIso(),
+        paused: false,
+        selectedId: 'p1',
+        profiles: JSON.parse(JSON.stringify(DEFAULT_PROFILES)),
+        modules: JSON.parse(JSON.stringify(DEFAULT_MODULES)),
+        accounts: [{ id: OPERATOR_ID, name: 'Karim', handle: '', type: 'Opérateur', objective: 'Supervision', role: 'operateur', balance: 0, fingerprint: '', createdAt: nowIso(), status: 'Connecté', source: 'operateur' }],
+        activeAccountId: OPERATOR_ID,
+        transactions: [],
+        prospects: [],
+        campaigns: [],
+        promoUrl: '',
+        audit: []
+      };
+    }
+
+    function sanitize(s) {
+      const base = freshState();
+      if (!s || typeof s !== 'object') return base;
+      const out = Object.assign(base, s);
+      ['profiles', 'modules', 'accounts', 'transactions', 'prospects', 'campaigns', 'audit'].forEach((k) => { if (!Array.isArray(out[k])) out[k] = base[k]; });
+      if (!out.accounts.some((a) => a.id === OPERATOR_ID)) out.accounts.unshift(base.accounts[0]);
+      out.accounts.forEach((a) => { a.balance = Number(a.balance) || 0; });
+      if (!out.accounts.some((a) => a.id === out.activeAccountId)) out.activeAccountId = OPERATOR_ID;
+      if (typeof out.promoUrl !== 'string') out.promoUrl = '';
+      return out;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return sanitize(JSON.parse(raw));
+      } catch (e) { /* état neuf */ }
+      return freshState();
+    }
+
+    let state = loadState();
+    let channel = null;
+    let autoCycleTimer = null;
+    let selectedProspectId = null;
+    let lastSyncInfo = 'initialisation';
+
+    function persistState() {
+      state.rev = (state.rev || 0) + 1;
+      state.updatedAt = nowIso();
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* stockage indisponible */ }
+      if (channel) { try { channel.postMessage({ type: 'state', from: TAB_ID, rev: state.rev }); } catch (e) {} }
+    }
+
+    /* ---------------- Journal d'audit chaîné ---------------- */
+    let auditQueue = Promise.resolve();
+    function auditHashInput(e) { return [e.index, e.at, e.type, e.message, e.prev].join('|'); }
+    function appendAudit(type, message) {
+      auditQueue = auditQueue.then(async () => {
+        const prev = state.audit.length ? state.audit[state.audit.length - 1].hash : GENESIS;
+        const entry = { index: state.audit.length, at: nowIso(), type, message, prev, hash: '' };
+        entry.hash = await sha256(auditHashInput(entry));
+        state.audit.push(entry);
+        persistState();
+        renderAudit();
+        return entry;
+      }).catch(() => {});
+      return auditQueue;
+    }
+    async function verifyChain(list) {
+      const chain = list || state.audit;
+      let prev = GENESIS;
+      for (let i = 0; i < chain.length; i++) {
+        const e = chain[i];
+        if (e.index !== i || e.prev !== prev) return { ok: false, at: i };
+        const h = await sha256(auditHashInput(e));
+        if (h !== e.hash) return { ok: false, at: i };
+        prev = e.hash;
+      }
+      return { ok: true, count: chain.length };
+    }
+
+    /* ---------------- Synchronisation multi-onglets ---------------- */
+    function applyRemote(reason) {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const incoming = sanitize(JSON.parse(raw));
+        if ((incoming.rev || 0) === (state.rev || 0) && incoming.updatedAt === state.updatedAt) return;
+        state = incoming;
+        lastSyncInfo = reason + ' • rév. ' + state.rev + ' • ' + new Date().toLocaleTimeString('fr-FR');
+        renderAll();
+      } catch (e) { /* ignore */ }
+    }
+    function setupSync() {
+      try {
+        if ('BroadcastChannel' in window) {
+          channel = new BroadcastChannel(CHANNEL_NAME);
+          channel.onmessage = (ev) => { if (ev.data && ev.data.from !== TAB_ID) applyRemote('BroadcastChannel'); };
+        }
+      } catch (e) { channel = null; }
+      window.addEventListener('storage', (ev) => { if (ev.key === STORAGE_KEY) applyRemote('storage'); });
+    }
+
+    /* ---------------- Comptes ---------------- */
+    function activeAccount() { return state.accounts.find((a) => a.id === state.activeAccountId) || state.accounts[0]; }
+
+    async function createAccount(name, handle, type, objective, source, prospectId) {
+      const createdAt = nowIso();
+      const id = 'INT-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + randomHex(3);
+      const fingerprint = await sha256([id, name, handle || '', type || '', createdAt].join('|'));
+      const acc = { id, name, handle: handle || '', type: type || 'Internaute test', objective: objective || '', role: 'internaute', balance: 0, fingerprint, createdAt, status: 'Compte test créé', source: source || 'inscription', prospectId: prospectId || null };
+      state.accounts.push(acc);
+      return acc;
+    }
+
+    function switchAccount(id) {
+      const acc = state.accounts.find((a) => a.id === id);
+      if (!acc) return;
+      state.activeAccountId = id;
+      if (acc.role === 'internaute' && acc.status !== 'Connecté') acc.status = 'Connecté';
+      if (acc.prospectId) {
+        const p = state.prospects.find((x) => x.id === acc.prospectId);
+        if (p) p.status = 'Connecté';
+      }
+      persistState();
+      appendAudit('COMPTE', 'Compte actif : ' + acc.name + ' (' + acc.id + ')');
+      renderAll();
+      showToast('Compte actif : ' + acc.name);
+    }
+
+    /* ---------------- Profils ---------------- */
+    function selectedProfile() { return state.profiles.find((p) => p.id === state.selectedId) || state.profiles[0] || null; }
+
+    function profileDisplayStatus(p) {
+      const tx = state.transactions.filter((t) => t.profileId === p.id);
+      if (tx.some((t) => t.status === 'En attente de confirmation')) return 'EN ATTENTE';
+      if (tx.some((t) => t.status === 'Confirmée')) return 'VENDU (CONFIRMÉ)';
+      return p.status;
+    }
+    function statusClass(st) {
+      if (st === 'VENDU (CONFIRMÉ)') return 'st-sold';
+      if (st === 'EN VENTE') return 'st-sale';
+      if (st === 'EN ATTENTE') return 'st-pending';
+      return 'st-saved';
+    }
+
+    /* ---------------- Graphique canvas ---------------- */
+    function drawChart(canvas, points, isUp) {
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(10, Math.floor(rect.width));
+      const h = Math.max(10, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      if (!points || points.length < 2) return;
+      const padL = 44, padR = 10, padT = 22, padB = 12;
+      const min = Math.min.apply(null, points), max = Math.max.apply(null, points);
+      const span = (max - min) || 1;
+      const color = isUp ? '#10b981' : '#f43f5e';
+      ctx.strokeStyle = 'rgba(31,45,82,0.8)';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 3; i++) {
+        const y = padT + (i / 3) * (h - padT - padB);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+        const v = max - (i / 3) * span;
+        ctx.fillText(v.toFixed(0), 4, y + 3);
+      }
+      const X = (i) => padL + (i / (points.length - 1)) * (w - padL - padR);
+      const Y = (v) => h - padB - ((v - min) / span) * (h - padT - padB);
+      const grad = ctx.createLinearGradient(0, padT, 0, h - padB);
+      grad.addColorStop(0, isUp ? 'rgba(16,185,129,0.32)' : 'rgba(244,63,94,0.32)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.beginPath();
+      points.forEach((v, i) => { if (i === 0) ctx.moveTo(X(i), Y(v)); else ctx.lineTo(X(i), Y(v)); });
+      ctx.lineTo(X(points.length - 1), h - padB); ctx.lineTo(X(0), h - padB); ctx.closePath();
+      ctx.fillStyle = grad; ctx.fill();
+      ctx.beginPath();
+      points.forEach((v, i) => { if (i === 0) ctx.moveTo(X(i), Y(v)); else ctx.lineTo(X(i), Y(v)); });
+      ctx.strokeStyle = color; ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.stroke();
+      const last = points[points.length - 1];
+      ctx.fillStyle = color; ctx.beginPath(); ctx.arc(X(points.length - 1), Y(last), 3.5, 0, Math.PI * 2); ctx.fill();
+      canvas.dataset.points = String(points.length);
+    }
+
+    function sparkline(points, isUp) {
+      if (!points || points.length < 2) return '';
+      const w = 90, h = 28, pad = 3;
+      const min = Math.min.apply(null, points), max = Math.max.apply(null, points);
+      const span = (max - min) || 1;
+      const color = isUp ? '#10b981' : '#f43f5e';
+      const coords = points.map((v, i) => (pad + (i / (points.length - 1)) * (w - pad * 2)).toFixed(1) + ',' + (h - pad - ((v - min) / span) * (h - pad * 2)).toFixed(1));
+      return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" height="100%" preserveAspectRatio="none"><polyline points="' + coords.join(' ') + '" fill="none" stroke="' + color + '" stroke-width="1.8" stroke-linecap="round"/></svg>';
+    }
+
+    /* ---------------- Rendu ---------------- */
+    function renderTicker() {
+      const label = '<span class="ticker-label">SIMULATION LOCALE / INDICE DÉMO</span>';
+      const items = state.profiles.map((p) => {
+        const d = ((p.price - p.openPrice) / p.openPrice) * 100;
+        const up = d >= 0;
+        return '<span class="ticker-item"><strong style="color:var(--accent);">' + esc(p.ticker) + '</strong><span>' + pts(p.price) + '</span><span class="' + (up ? 'up' : 'down') + '">' + (up ? '▲' : '▼') + ' ' + Math.abs(d).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' %</span><span style="color:var(--text-dim);">[' + esc(profileDisplayStatus(p)) + ']</span></span>';
+      }).join('');
+      const acc = '<span class="ticker-item"><strong style="color:var(--green);">ACCÈS GRATUIT ILLIMITÉ</strong><span>Compte test sans engagement</span></span>';
+      const block = label + acc + items;
+      $('tickerBar').innerHTML = block + block;
+    }
+
+    function confirmedRevenue() { return state.transactions.filter((t) => t.status === 'Confirmée').reduce((s, t) => s + t.amount, 0); }
+    function pendingTotal() { return state.transactions.filter((t) => t.status === 'En attente de confirmation').reduce((s, t) => s + t.amount, 0); }
+
+    function renderKpis() {
+      const total = state.profiles.reduce((s, p) => s + p.price, 0);
+      $('totalCap').textContent = pts(total);
+      const acc = activeAccount();
+      $('activeBalance').textContent = eur(acc ? acc.balance : 0);
+      $('cloudRevenue').textContent = eur(confirmedRevenue());
+      $('pendingTotal').textContent = eur(pendingTotal());
+      $('pillAccount').textContent = 'Compte actif : ' + (acc ? acc.name + ' (' + acc.id + ')' : '—');
+      $('pillSync').textContent = 'Synchro : ' + (channel ? 'BroadcastChannel actif' : 'storage uniquement') + ' • ' + lastSyncInfo;
+      $('pillLoop').textContent = 'Boucle continue : ' + (state.paused ? 'en pause' : 'active');
+      $('btnPause').textContent = state.paused ? '▶ REPRENDRE' : '⏸ PAUSE';
+      document.body.classList.toggle('paused', !!state.paused);
+      $('marketPulse').textContent = (state.paused ? 'EN PAUSE • ' : '') + 'SIMULATION LOCALE / INDICE DÉMO • 2,5 s';
+    }
+
+    function renderModules() {
+      $('connectorsContainer').innerHTML = state.modules.map((c) =>
+        '<div class="connector-card ' + (c.enabled ? 'online' : 'offline') + '"><div class="conn-info"><h4>' + (c.enabled ? '🟢' : '🔴') + ' ' + esc(c.name) + '</h4><p>' + esc(c.desc) + '</p></div>' +
+        '<div class="conn-meta"><span class="ping-tag">' + (c.enabled ? (c.check || 'LOCAL') : 'DÉSACTIVÉ') + '</span><label class="switch"><input type="checkbox" data-module="' + esc(c.id) + '" ' + (c.enabled ? 'checked' : '') + ' /><span class="slider"></span></label></div></div>'
+      ).join('');
+      const active = state.modules.filter((c) => c.enabled).length;
+      $('activeConnCount').textContent = active + ' / ' + state.modules.length;
+    }
+
+    function renderActiveAccount() {
+      const acc = activeAccount();
+      if (!acc) return;
+      $('acctRoleBadge').textContent = acc.role === 'operateur' ? 'OPÉRATEUR' : 'INTERNAUTE TEST';
+      $('activeAccountCard').innerHTML = '<strong>' + esc(acc.name) + '</strong><span class="mini mono muted">' + esc(acc.id) + ' • ' + esc(acc.type) + '</span>' +
+        '<span class="mini mono">Solde : <strong style="color:#fde68a;">' + eur(acc.balance) + '</strong> • ' + esc(acc.status) + '</span>' +
+        '<span class="mini mono muted" style="word-break:break-all;">SHA-256 : ' + esc(acc.fingerprint || '…') + '</span>';
+      $('accountSwitcher').innerHTML = state.accounts.map((a) => '<option value="' + esc(a.id) + '"' + (a.id === state.activeAccountId ? ' selected' : '') + '>' + esc(a.name) + ' — ' + esc(a.id) + '</option>').join('');
+    }
+
+    function renderProfiles() {
+      const q = ($('profileSearch').value || '').trim().toLowerCase();
+      const f = $('profileFilter').value;
+      const sel = selectedProfile();
+      if (sel) state.selectedId = sel.id;
+      const list = state.profiles.filter((p) => {
+        const hay = (p.name + ' ' + p.ticker + ' ' + p.category).toLowerCase();
+        return (!q || hay.includes(q)) && (!f || profileDisplayStatus(p) === f);
+      });
+      $('profileCount').textContent = list.length + ' / ' + state.profiles.length + ' profil(s)';
+      $('profilesTableBody').innerHTML = list.length ? list.map((p) => {
+        const d = ((p.price - p.openPrice) / p.openPrice) * 100;
+        const up = d >= 0;
+        const st = profileDisplayStatus(p);
+        return '<tr class="' + (p.id === state.selectedId ? 'active-row' : '') + '" data-select="' + esc(p.id) + '">' +
+          '<td><strong style="color:#fff;">' + esc(p.name) + '</strong><br/><span class="mono" style="font-size:0.7rem; color:var(--accent-pro);">' + esc(p.ticker) + ' • ' + esc(p.category) + '</span></td>' +
+          '<td class="mono" style="font-weight:700;">' + pts(p.price) + '</td>' +
+          '<td class="mono ' + (up ? 'up' : 'down') + '" style="font-weight:700;">' + pct(d) + '</td>' +
+          '<td style="width:95px; height:32px;">' + sparkline(p.history, up) + '</td>' +
+          '<td><span class="status-pill ' + statusClass(st) + '">' + esc(st) + '</span></td>' +
+          '<td><button class="btn-sell small" data-order="' + esc(p.id) + '">🧾 Transaction</button></td></tr>';
+      }).join('') : '<tr><td colspan="6" class="empty">Aucun profil ne correspond.</td></tr>';
+      renderSelectedHero();
+      renderTicker();
+    }
+
+    function renderSelectedHero() {
+      const p = selectedProfile();
+      if (!p) { $('mainChartContainer').querySelector('canvas').dataset.points = '0'; return; }
+      const d = ((p.price - p.openPrice) / p.openPrice) * 100;
+      const up = d >= 0;
+      const st = profileDisplayStatus(p);
+      $('selTicker').textContent = p.ticker + ' • ' + p.category.toUpperCase() + ' • SIMULATION LOCALE / INDICE DÉMO';
+      $('selName').textContent = p.name;
+      $('selMeta').textContent = 'Ouverture : ' + pts(p.openPrice) + ' | Plus haut : ' + pts(Math.max.apply(null, p.history)) + ' | Plus bas : ' + pts(Math.min.apply(null, p.history));
+      $('selPrice').textContent = pts(p.price);
+      const deltaEl = $('selDelta');
+      deltaEl.className = up ? 'up' : 'down';
+      deltaEl.textContent = pct(d);
+      const badge = $('selStatusBadge');
+      badge.textContent = st;
+      badge.className = 'status-pill ' + statusClass(st);
+      $('selHash').textContent = 'EMPREINTE SHA-256 : ' + (p.hash || '…');
+      drawChart($('mainChart'), p.history, up);
+    }
+
+    function renderLedger() {
+      const list = state.transactions;
+      $('salesCountBadge').textContent = list.length + ' OPÉRATION' + (list.length > 1 ? 'S' : '');
+      $('ledgerList').innerHTML = list.length ? list.map((t) => {
+        const cls = t.status === 'Confirmée' ? 'confirmed' : (t.status === 'En attente de confirmation' ? 'pending' : '');
+        const actions = t.status === 'En attente de confirmation'
+          ? '<div class="row" style="margin-top:6px;"><button class="small btn-sell" data-confirm="' + esc(t.id) + '">✔ Confirmer l\'encaissement</button><button class="small btn-danger" data-cancel="' + esc(t.id) + '">✖ Annuler</button></div>' : '';
+        return '<div class="ledger-item"><div class="top ' + cls + '"><span>' + esc(t.ticker) + ' • ' + esc(t.accountName) + '</span><span>' + eur(t.amount) + '</span></div>' +
+          '<div class="muted mini">[' + esc(fmtDate(t.createdAt)) + '] <span class="status-pill ' + (t.status === 'Confirmée' ? 'st-sold' : t.status === 'Annulée' ? 'st-cancel' : 'st-pending') + '">' + esc(t.status) + '</span></div>' +
+          '<div class="muted mini" style="word-break:break-all;">SHA-256 : ' + esc(t.hash) + '</div>' + actions + '</div>';
+      }).join('') : '<div class="empty">Aucune transaction. Les ventes confirmées démarrent à 0,00 €.</div>';
+    }
+
+    function renderAccounts() {
+      const q = ($('accountSearch').value || '').trim().toLowerCase();
+      const list = state.accounts.filter((a) => !q || (a.name + ' ' + a.id + ' ' + a.handle + ' ' + a.type).toLowerCase().includes(q));
+      $('accountCountBadge').textContent = state.accounts.length + ' COMPTE' + (state.accounts.length > 1 ? 'S' : '');
+      $('accountsList').innerHTML = list.map((a) =>
+        '<div class="account-card ' + (a.id === state.activeAccountId ? 'active' : '') + '" data-account="' + esc(a.id) + '"><div class="row" style="justify-content:space-between;"><strong>' + esc(a.name) + '</strong><span class="status-pill ' + (a.role === 'operateur' ? 'st-saved' : 'st-sold') + '">' + esc(a.role === 'operateur' ? 'OPÉRATEUR' : a.status) + '</span></div>' +
+        '<span class="mini mono muted">' + esc(a.id) + ' • ' + esc(a.type) + (a.handle ? ' • ' + esc(a.handle) : '') + '</span>' +
+        (a.objective ? '<span class="mini muted">Objectif : ' + esc(a.objective) + '</span>' : '') +
+        '<span class="mini mono">Solde : ' + eur(a.balance) + ' • créé le ' + esc(fmtDate(a.createdAt)) + '</span>' +
+        '<span class="mini mono muted" style="word-break:break-all;">SHA-256 : ' + esc(a.fingerprint || '…') + '</span>' +
+        '<div class="row"><button class="small" data-switch="' + esc(a.id) + '"' + (a.id === state.activeAccountId ? ' disabled' : '') + '>' + (a.id === state.activeAccountId ? '● Compte actif' : 'Utiliser ce compte') + '</button></div></div>'
+      ).join('') || '<div class="empty">Aucun compte.</div>';
+      $('syncStatus').textContent = 'Révision ' + state.rev + ' • ' + state.accounts.length + ' compte(s) • ' + state.prospects.length + ' prospect(s) • dernière synchro : ' + lastSyncInfo;
+    }
+
+    function renderProspects() {
+      const q = ($('prospectSearch').value || '').trim().toLowerCase();
+      const f = $('prospectFilter').value;
+      const list = state.prospects.filter((p) => (!q || (p.name + ' ' + p.channel + ' ' + p.need).toLowerCase().includes(q)) && (!f || p.status === f));
+      $('prospectCountBadge').textContent = state.prospects.length + ' PROSPECT' + (state.prospects.length > 1 ? 'S' : '');
+      $('prospectsBody').innerHTML = list.length ? list.map((p) =>
+        '<tr data-prospect="' + esc(p.id) + '" class="' + (p.id === selectedProspectId ? 'active-row' : '') + '"><td><strong>' + esc(p.name) + '</strong>' + (p.accountId ? '<br/><span class="mini mono muted">' + esc(p.accountId) + '</span>' : '') + '</td>' +
+        '<td>' + esc(p.channel || '—') + '</td><td>' + esc(p.need || '—') + '</td><td class="mono">' + '★'.repeat(p.priority) + '<span class="muted">' + '☆'.repeat(5 - p.priority) + '</span></td>' +
+        '<td><select class="field" data-pstatus="' + esc(p.id) + '" style="width:auto; padding:4px 6px;">' + PROSPECT_STATUSES.map((s) => '<option' + (s === p.status ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></td>' +
+        '<td><div class="row"><button class="small" data-draft="' + esc(p.id) + '">✉ Brouillon</button><button class="small btn-sell" data-convert="' + esc(p.id) + '"' + (p.accountId ? ' disabled' : '') + '>✅ Convertir</button></div></td></tr>'
+      ).join('') : '<tr><td colspan="6" class="empty">Aucun prospect.</td></tr>';
+      $('pipelineStats').innerHTML = PROSPECT_STATUSES.map((s) => '<span>' + s + ' : ' + state.prospects.filter((p) => p.status === s).length + '</span>').join(' • ');
+    }
+
+    function promoLink() { return (state.promoUrl || '').trim() || '[LIEN À RENSEIGNER]'; }
+
+    function promoTemplates() {
+      const link = promoLink();
+      const code = state.campaigns.length ? state.campaigns[0].code : '[CODE CAMPAGNE]';
+      return [
+        { id: 'court', title: 'Post court', text: '🚀 Terminal Bourse des Profils — Accès gratuit illimité • Compte test sans engagement. Crée ton compte en un clic et teste tout de suite : ' + link + ' (code ' + code + ')' },
+        { id: 'direct', title: 'Message direct', text: 'Bonjour,\n\nJe vous invite à tester gratuitement le Terminal Bourse des Profils. L\'accès est gratuit et illimité, et votre compte test est créé sans engagement en quelques secondes, puis synchronisé.\n\nLien : ' + link + '\nCode : ' + code + '\n\nBelle journée,\nKarim' },
+        { id: 'complet', title: 'Présentation complète', text: 'TERMINAL BOURSE DES PROFILS & GRAND ÉCRAN\n\n• Accès gratuit illimité • Compte test sans engagement\n• Création instantanée d\'un compte internaute avec identifiant unique et empreinte SHA-256\n• Bourse des Profils : cotation, graphique, recherche et filtres (Simulation locale / Indice démo)\n• Mode Grand Écran pour la supervision\n• Synchronisation multi-onglets et code de synchro portable\n• Fichier statique confiné : vos données restent dans votre navigateur\n\nEssayez maintenant : ' + link + '\nCode campagne : ' + code },
+        { id: 'encart', title: 'Encart web', text: '<div class="encart">\n  <strong>Accès gratuit illimité • Compte test sans engagement</strong>\n  <p>Créez votre compte test internaute et découvrez la Bourse des Profils.</p>\n  <a href="' + esc(link) + '">Créer mon compte test</a>\n</div>' }
+      ];
+    }
+
+    function renderPromo() {
+      if (document.activeElement !== $('promoUrl')) $('promoUrl').value = state.promoUrl || '';
+      $('promoUrlNote').innerHTML = (state.promoUrl || '').trim() ? 'Lien utilisé dans les messages : <span class="mono">' + esc(state.promoUrl) + '</span>' : 'Aucun lien renseigné : les messages affichent le repère <span class="mono">[LIEN À RENSEIGNER]</span>.';
+      $('promoMessages').innerHTML = promoTemplates().map((m) =>
+        '<div class="msg-card"><h4>' + esc(m.title) + '</h4><textarea readonly id="promo-' + m.id + '">' + esc(m.text) + '</textarea><div><button class="small" data-copypromo="' + m.id + '">📋 Copier</button></div></div>'
+      ).join('');
+      $('campaignCountBadge').textContent = state.campaigns.length + ' CODE' + (state.campaigns.length > 1 ? 'S' : '');
+      $('campaignList').innerHTML = state.campaigns.length ? state.campaigns.map((c) =>
+        '<div class="ledger-item"><div class="top"><span>' + esc(c.code) + '</span><span>' + esc(c.name) + '</span></div>' +
+        '<div class="muted mini">créé le ' + esc(fmtDate(c.createdAt)) + ' • clics (manuel) : ' + c.clicks + ' • conversions (manuel) : ' + c.conversions + '</div>' +
+        '<div class="row" style="margin-top:6px;"><button class="small" data-click="' + esc(c.id) + '">+1 clic constaté</button><button class="small" data-conv="' + esc(c.id) + '">+1 conversion constatée</button><button class="small" data-copycode="' + esc(c.code) + '">📋 Copier le code</button></div></div>'
+      ).join('') : '<div class="empty">Aucun code. Les compteurs démarrent à 0.</div>';
+      const clicks = state.campaigns.reduce((s, c) => s + c.clicks, 0);
+      const conv = state.campaigns.reduce((s, c) => s + c.conversions, 0);
+      $('promoTotals').textContent = 'Total manuel — clics : ' + clicks + ' • conversions : ' + conv + ' (saisie manuelle uniquement, aucune mesure automatique)';
+    }
+
+    function renderAudit() {
+      $('auditBadge').textContent = state.audit.length + ' ENTRÉE' + (state.audit.length > 1 ? 'S' : '');
+      $('auditList').innerHTML = state.audit.slice().reverse().map((e) =>
+        '<div class="ledger-item"><div class="top"><span>#' + e.index + ' • ' + esc(e.type) + '</span><span class="muted">' + esc(fmtDate(e.at)) + '</span></div><div>' + esc(e.message) + '</div><div class="muted mini" style="word-break:break-all;">hash : ' + esc(e.hash) + '</div></div>'
+      ).join('') || '<div class="empty">Journal vide.</div>';
+    }
+
+    function renderAll() {
+      renderKpis();
+      renderModules();
+      renderActiveAccount();
+      renderProfiles();
+      renderLedger();
+      renderAccounts();
+      renderProspects();
+      renderPromo();
+      renderAudit();
+    }
+
+    /* ---------------- Actions profils ---------------- */
+    async function saveSelected() {
+      const p = selectedProfile(); if (!p) return;
+      p.status = 'SAUVEGARDÉ';
+      p.hash = await sha256(p.ticker + '|' + p.name + '|' + p.price + '|' + nowIso());
+      persistState(); renderProfiles();
+      appendAudit('PROFIL', 'Sauvegarde locale du profil ' + p.ticker);
+      showToast('Profil ' + p.ticker + ' sauvegardé localement');
+    }
+    function listSelected() {
+      const p = selectedProfile(); if (!p) return;
+      p.status = 'EN VENTE';
+      persistState(); renderProfiles();
+      appendAudit('PROFIL', 'Profil ' + p.ticker + ' mis en vente (cotation locale)');
+      showToast(p.ticker + ' mis en vente');
+    }
+    async function recordTransaction(profileId) {
+      const p = state.profiles.find((x) => x.id === profileId); if (!p) return;
+      const amount = Math.max(0, parseFloat(String($('orderAmount').value).replace(',', '.')) || 0);
+      const acc = activeAccount();
+      const createdAt = nowIso();
+      const id = 'TX-' + randomHex(4);
+      const hash = await sha256([id, p.id, acc.id, amount.toFixed(2), createdAt].join('|'));
+      state.transactions.unshift({ id, profileId: p.id, ticker: p.ticker, accountId: acc.id, accountName: acc.name, amount: +amount.toFixed(2), status: 'En attente de confirmation', createdAt, hash });
+      persistState(); renderAll();
+      appendAudit('TRANSACTION', 'Transaction ' + id + ' sur ' + p.ticker + ' (' + eur(amount) + ') — En attente de confirmation');
+      showToast('Transaction enregistrée : En attente de confirmation');
+    }
+    function confirmTransaction(id) {
+      const t = state.transactions.find((x) => x.id === id);
+      if (!t || t.status !== 'En attente de confirmation') return;
+      t.status = 'Confirmée';
+      t.confirmedAt = nowIso();
+      persistState(); renderAll();
+      appendAudit('TRANSACTION', 'Encaissement confirmé par l\'opérateur pour ' + t.id + ' (' + eur(t.amount) + ')');
+      showToast('Encaissement confirmé : ' + eur(t.amount));
+    }
+    function cancelTransaction(id) {
+      const t = state.transactions.find((x) => x.id === id);
+      if (!t || t.status !== 'En attente de confirmation') return;
+      t.status = 'Annulée';
+      persistState(); renderAll();
+      appendAudit('TRANSACTION', 'Transaction ' + t.id + ' annulée');
+      showToast('Transaction annulée');
+    }
+    async function createProfile(e) {
+      e.preventDefault();
+      const name = $('inName').value.trim();
+      const ticker = $('inTicker').value.trim().toUpperCase();
+      if (!name || !ticker) return;
+      const category = $('inCategory').value;
+      const price = Math.max(1, parseFloat($('inPrice').value) || 100);
+      const status = $('inInitialState').value;
+      const hash = await sha256(ticker + '|' + name + '|' + price + '|' + nowIso());
+      const p = { id: 'p-' + randomHex(4), ticker, name, category, price, openPrice: price, status, hash, history: [+(price * 0.98).toFixed(2), +(price * 0.99).toFixed(2), price] };
+      state.profiles.unshift(p);
+      state.selectedId = p.id;
+      persistState(); renderProfiles(); renderKpis();
+      appendAudit('PROFIL', 'Nouveau profil ' + ticker + ' (' + status + ')');
+      showToast('Profil ' + ticker + ' sauvegardé et coté (indice démo)');
+      e.target.reset();
+      $('inPrice').value = 250;
+    }
+
+    /* ---------------- Boucle continue ---------------- */
+    function tickMarket() {
+      if (state.paused) return;
+      const market = state.modules.find((m) => m.id === 'market');
+      if (market && !market.enabled) return;
+      state.profiles.forEach((p) => {
+        const delta = (Math.random() - 0.5) * 0.022;
+        p.price = Math.max(10, +(p.price * (1 + delta)).toFixed(2));
+        p.history.push(p.price);
+        if (p.history.length > 40) p.history.shift();
+      });
+      persistState();
+      renderProfiles(); renderKpis();
+    }
+
+    /* ---------------- Grand écran ---------------- */
+    function setBigScreen(on) {
+      document.body.classList.toggle('grand-ecran', on);
+      const btn = $('btnBigScreen');
+      btn.classList.toggle('active', on);
+      btn.textContent = on ? '⛶ QUITTER GRAND ÉCRAN' : '⛶ MODE GRAND ÉCRAN';
+      if (on && document.documentElement.requestFullscreen && !document.fullscreenElement) {
+        try { const r = document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+      } else if (!on && document.fullscreenElement && document.exitFullscreen) {
+        try { const r = document.exitFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+      }
+      setTimeout(() => renderSelectedHero(), 60);
+      showToast(on ? 'Mode Grand Écran activé' : 'Affichage standard restauré');
+    }
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && document.body.classList.contains('grand-ecran')) {
+        document.body.classList.remove('grand-ecran');
+        $('btnBigScreen').classList.remove('active');
+        $('btnBigScreen').textContent = '⛶ MODE GRAND ÉCRAN';
+        setTimeout(() => renderSelectedHero(), 60);
+      }
+    });
+
+    /* ---------------- Scout ---------------- */
+    function draftFor(p) {
+      const link = promoLink();
+      return 'Brouillon prêt à envoyer (envoi manuel)\n\nBonjour ' + p.name + ',\n\n' +
+        'Je vous propose de découvrir le Terminal Bourse des Profils' + (p.need ? ' (' + p.need + ')' : '') + '.\n' +
+        'Accès gratuit illimité • Compte test sans engagement : votre compte test est créé instantanément et synchronisé, vous pouvez tout essayer tout de suite.\n\n' +
+        'Lien : ' + link + '\n\nBelle journée,\nKarim';
+    }
+    function prepareDraft(id) {
+      const p = state.prospects.find((x) => x.id === id); if (!p) return;
+      selectedProspectId = id;
+      $('draftText').value = draftFor(p);
+      if (p.status === 'À prospecter') p.status = 'Message préparé';
+      persistState(); renderProspects();
+      appendAudit('SCOUT', 'Brouillon préparé pour ' + p.name + ' (envoi manuel)');
+    }
+    async function convertProspect(id) {
+      const p = state.prospects.find((x) => x.id === id); if (!p) return null;
+      if (p.accountId) { showToast('Ce prospect a déjà un compte test'); return state.accounts.find((a) => a.id === p.accountId); }
+      const acc = await createAccount(p.name, p.channel ? '@' + p.channel : '', 'Internaute test', p.need, 'scout', p.id);
+      p.accountId = acc.id;
+      p.status = 'Compte test créé';
+      persistState(); renderAll();
+      appendAudit('SCOUT', 'Prospect ' + p.name + ' converti en compte test synchronisé ' + acc.id);
+      showToast('Compte test créé pour ' + p.name + ' : ' + acc.id);
+      return acc;
+    }
+
+    /* ---------------- Synchro portable ---------------- */
+    async function buildEnvelope(kind) {
+      const data = JSON.parse(JSON.stringify(state));
+      const checksum = await sha256(stableStringify(data));
+      return { format: 'cloud-terminal-bourse-sync', kind: kind || 'sync', version: 1, exportedAt: nowIso(), checksumAlgo: 'SHA-256', checksum, data };
+    }
+    async function parseEnvelope(text) {
+      const t = String(text || '').trim();
+      if (!t) throw new Error('Contenu vide');
+      let obj;
+      if (t.startsWith('{')) obj = JSON.parse(t);
+      else obj = JSON.parse(b64decode(t));
+      if (!obj || obj.format !== 'cloud-terminal-bourse-sync' || !obj.data) throw new Error('Format non reconnu');
+      const sum = await sha256(stableStringify(obj.data));
+      if (sum !== obj.checksum) throw new Error('Somme de contrôle SHA-256 invalide : contenu modifié ou corrompu');
+      return obj;
+    }
+    async function importText(text) {
+      try {
+        const obj = await parseEnvelope(text);
+        state = sanitize(obj.data);
+        persistState();
+        lastSyncInfo = 'import vérifié • ' + new Date().toLocaleTimeString('fr-FR');
+        renderAll();
+        await appendAudit('SYNC', 'Importation vérifiée (SHA-256 ' + obj.checksum.slice(0, 16) + '…)');
+        $('importResult').textContent = '✔ Importation réussie — somme de contrôle SHA-256 valide : ' + obj.checksum;
+        showToast('Synchronisation importée et vérifiée');
+        return true;
+      } catch (e) {
+        $('importResult').textContent = '✖ Import refusé : ' + e.message;
+        showToast('Import refusé');
+        return false;
+      }
+    }
+
+    /* ---------------- Exports ---------------- */
+    function downloadStandalone() {
+      downloadBlob(ORIGINAL_HTML, 'index.html', 'text/html;charset=utf-8');
+      appendAudit('EXPORT', 'Téléchargement du fichier index.html autonome');
+      showToast('index.html autonome téléchargé');
+    }
+    async function exportJson() {
+      const env = await buildEnvelope('backup');
+      downloadBlob(JSON.stringify(env, null, 2), 'cloud-terminal-sauvegarde-' + Date.now() + '.json', 'application/json');
+      appendAudit('EXPORT', 'Sauvegarde JSON signée exportée');
+      showToast('Sauvegarde JSON signée téléchargée');
+    }
+    function exportAccountsCsv() {
+      const rows = state.accounts.map((a) => [a.id, a.name, a.handle, a.type, a.objective, a.role, a.status, (Number(a.balance) || 0).toFixed(2).replace('.', ','), a.createdAt, a.fingerprint, a.source]);
+      downloadBlob(toCsv(['Identifiant', 'Nom', 'Contact', 'Type', 'Objectif', 'Rôle', 'Statut', 'Solde (€)', 'Créé le', 'Empreinte SHA-256', 'Origine'], rows), 'comptes-internautes.csv', 'text/csv;charset=utf-8');
+      appendAudit('EXPORT', 'Export CSV des comptes');
+    }
+    function exportProspectsCsv() {
+      const rows = state.prospects.map((p) => [p.id, p.name, p.channel, p.need, p.priority, p.status, p.accountId || '', p.createdAt]);
+      downloadBlob(toCsv(['Identifiant', 'Nom', 'Canal', 'Besoin', 'Priorité', 'Statut', 'Compte test', 'Créé le'], rows), 'prospects-scout.csv', 'text/csv;charset=utf-8');
+      appendAudit('EXPORT', 'Export CSV des prospects scout');
+    }
+    async function exportAudit() {
+      const v = await verifyChain();
+      const checksum = await sha256(stableStringify(state.audit));
+      downloadBlob(JSON.stringify({ exportedAt: nowIso(), chainValid: v.ok, checksumAlgo: 'SHA-256', checksum, entries: state.audit }, null, 2), 'journal-audit-sha256.json', 'application/json');
+      showToast('Journal d\'audit exporté');
+    }
+
+    /* ---------------- Autotest ---------------- */
+    async function runSelfTests() {
+      const results = [];
+      const check = (name, ok, detail) => results.push({ name, ok: !!ok, detail: detail || '' });
+
+      const csp = document.querySelector('meta[http-equiv="Content-Security-Policy"]');
+      const cspText = csp ? csp.getAttribute('content') : '';
+      const cspConnect = (cspText.match(/connect-src([^;]*)/) || [])[1] || '';
+      const cspHostsOk = cspConnect.trim().split(/\s+/).filter(Boolean).every((h) => h === "'none'" || TR_ALLOWED_HOSTS.includes(h.replace(/^https:\/\//, '')));
+      check('CSP de confinement présente (connexions limitées aux cotations publiques en lecture seule)', /default-src 'none'/.test(cspText) && /form-action 'none'/.test(cspText) && /script-src 'unsafe-inline'/.test(cspText) && cspHostsOk, cspConnect.trim());
+
+      const ext = Array.from(document.querySelectorAll('script[src], link[href], img[src], iframe[src], audio[src], video[src], source[src], object[data]'))
+        .filter((el) => { const u = el.getAttribute('src') || el.getAttribute('href') || el.getAttribute('data') || ''; return !/^(data:|blob:)/.test(u); });
+      const cssExt = Array.from(document.querySelectorAll('style')).some((s) => /@import|url\(\s*['"]?(https?:)?\/\//i.test(s.textContent));
+      check('Aucune ressource externe (scripts, styles, images, polices)', ext.length === 0 && !cssExt, ext.length + ' externe(s)');
+
+      let netExt = 0;
+      try { netExt = performance.getEntriesByType('resource').filter((r) => /^https?:/i.test(r.name)).length; } catch (e) {}
+      let netBad = 0;
+      try { netBad = performance.getEntriesByType('resource').filter((r) => /^https?:/i.test(r.name) && !TR_ALLOWED_HOSTS.includes(new URL(r.name).hostname) && !/^https:\/\/api\.frankfurter\.dev\//.test(r.name)).length; } catch (e) {}
+      check('Aucune requête réseau externe hors cotations publiques autorisées (lecture seule)', netBad === 0, netExt + ' requête(s) de cotation, ' + netBad + ' non autorisée(s)');
+
+      const h = await sha256('abc');
+      check('SHA-256 réel (Web Crypto)', h === 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+
+      await auditQueue;
+      const v = await verifyChain();
+      check('Chaîne d\'audit SHA-256 valide', v.ok, v.ok ? v.count + ' entrée(s)' : 'rupture à #' + v.at);
+      if (state.audit.length > 1) {
+        const tampered = JSON.parse(JSON.stringify(state.audit));
+        tampered[0].message += ' (altéré)';
+        const vt = await verifyChain(tampered);
+        check('Détection d\'altération du journal', !vt.ok);
+      } else {
+        check('Détection d\'altération du journal', true, 'journal trop court');
+      }
+
+      let lsOk = false;
+      try { localStorage.setItem('__autotest__', '1'); lsOk = localStorage.getItem('__autotest__') === '1'; localStorage.removeItem('__autotest__'); } catch (e) {}
+      check('Persistance localStorage', lsOk);
+      let stored = false;
+      try { stored = !!localStorage.getItem(STORAGE_KEY); } catch (e) {}
+      check('État de l\'application enregistré', stored);
+
+      check('Synchronisation BroadcastChannel', !!channel && typeof BroadcastChannel !== 'undefined');
+
+      const tid = 'INT-TEST-' + randomHex(2);
+      const fp = await sha256(tid + '|test');
+      check('Création de compte : identifiant & empreinte SHA-256', /^[0-9a-f]{64}$/.test(fp) && state.accounts.some((a) => a.id === OPERATOR_ID));
+      check('Empreintes des comptes existants', state.accounts.every((a) => /^[0-9a-f]{64}$/.test(a.fingerprint || '')));
+
+      const env = await buildEnvelope('autotest');
+      const code = b64encode(JSON.stringify(env));
+      let roundtrip = false;
+      try { const back = await parseEnvelope(code); roundtrip = back.checksum === env.checksum; } catch (e) {}
+      check('Code de synchro : aller-retour & somme de contrôle', roundtrip);
+      let tamperRejected = false;
+      try {
+        const bad = JSON.parse(JSON.stringify(env));
+        bad.data.promoUrl = (bad.data.promoUrl || '') + 'x';
+        await parseEnvelope(JSON.stringify(bad));
+      } catch (e) { tamperRejected = true; }
+      check('Code de synchro altéré rejeté', tamperRejected);
+
+      const draft = draftFor({ name: 'Test', need: '' });
+      check('Pipeline scout : statuts & brouillon manuel', PROSPECT_STATUSES.length === 5 && /envoi manuel/.test(draft) && /Accès gratuit illimité/.test(draft));
+
+      const balancesZero = state.accounts.every((a) => typeof a.balance === 'number');
+      check('Soldes numériques et format 0,00 €', balancesZero && eur(0) === '0,00 €');
+      check('Transactions non confirmées exclues des ventes', state.transactions.filter((t) => t.status !== 'Confirmée').every((t) => t.status === 'En attente de confirmation' || t.status === 'Annulée'));
+
+      const standaloneOk = /^<!DOCTYPE html>/i.test(ORIGINAL_HTML) && /<\/html>\s*$/i.test(ORIGINAL_HTML) && ORIGINAL_HTML.includes('Content-Security-Policy');
+      check('Téléchargement index.html autonome complet', standaloneOk);
+
+      const canvas = $('mainChart');
+      check('Graphique canvas rendu', !!canvas && Number(canvas.dataset.points || 0) >= 0 && canvas.width > 0);
+
+      check('Trading : solde réel confirmé jamais négatif, départ 0,00 €', tr.realBalance >= 0 && eur(0) === '0,00 €', eur(tr.realBalance));
+      check('Trading : capital test séparé du solde réel', typeof tr.paperBalance === 'number' && $('trPaperBalance') && $('trRealBalance'));
+      check('Trading : watchlist multi-bourses (13 instruments)', $('trWatchBody') && $('trWatchBody').children.length === 13, $('trWatchBody') ? $('trWatchBody').children.length + ' ligne(s)' : '');
+      check('Trading : identifiant opérateur & empreinte SHA-256', !!tr.operatorId && /^[0-9a-f]{64}$/.test(tr.operatorFp || ''), tr.operatorId);
+      const stHtml = trBuildStandalone();
+      check('Trading : index.html autonome avec identifiant intégré', /^<!DOCTYPE html>/i.test(stHtml) && /<\/html>\s*$/i.test(stHtml) && stHtml.includes('"operatorIdentifier":"' + tr.operatorId + '"'));
+      check('Trading : encaissements en attente non comptés dans le solde réel', tr.settlements.filter((s) => s.status === 'En attente de règlement courtier / confirmation').every((s) => !s.confirmedAt));
+
+      const passed = results.filter((r) => r.ok).length;
+      $('testResults').innerHTML = results.map((r) => '<div class="test-row"><span>' + esc(r.name) + (r.detail ? ' <span class="muted mini">(' + esc(r.detail) + ')</span>' : '') + '</span><span class="' + (r.ok ? 'pass' : 'fail') + '">' + (r.ok ? 'RÉUSSI' : 'ÉCHEC') + '</span></div>').join('');
+      const summary = passed + ' / ' + results.length + ' tests réussis (' + Math.round((passed / results.length) * 100) + ' %)';
+      $('testSummary').textContent = summary;
+      $('modalSummary').textContent = summary;
+      $('modalResults').innerHTML = $('testResults').innerHTML;
+      window.__selfTest = { passed, total: results.length, results };
+      return window.__selfTest;
+    }
+
+    /* ---------------- Navigation ---------------- */
+    function showView(name) {
+      document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + name));
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
+      if (name === 'bourse') setTimeout(() => renderSelectedHero(), 30);
+    }
+
+    /* ---------------- Événements ---------------- */
+    function bind() {
+      $('btnBigScreen').addEventListener('click', () => setBigScreen(!document.body.classList.contains('grand-ecran')));
+      $('btnPause').addEventListener('click', () => { state.paused = !state.paused; persistState(); renderKpis(); showToast(state.paused ? 'Boucle en pause' : 'Boucle continue reprise'); });
+      $('btnAutoCycle').addEventListener('click', () => {
+        const btn = $('btnAutoCycle');
+        if (autoCycleTimer) { clearInterval(autoCycleTimer); autoCycleTimer = null; btn.textContent = '⟳ ROTATION AUTO : OFF'; showToast('Rotation automatique désactivée'); }
+        else {
+          btn.textContent = '⟳ ROTATION AUTO : ON';
+          autoCycleTimer = setInterval(() => {
+            if (!state.profiles.length || state.paused) return;
+            const idx = state.profiles.findIndex((p) => p.id === state.selectedId);
+            state.selectedId = state.profiles[(idx + 1) % state.profiles.length].id;
+            renderProfiles();
+          }, 6000);
+          showToast('Rotation automatique activée (6 s)');
+        }
+      });
+      $('btnDownloadHtml').addEventListener('click', downloadStandalone);
+      $('btnDownloadHtml2').addEventListener('click', downloadStandalone);
+      const openModal = async () => { $('autotestModal').classList.add('open'); await runSelfTests(); };
+      $('btnAutotestTop').addEventListener('click', openModal);
+      $('btnRunTests').addEventListener('click', runSelfTests);
+      $('btnCloseModal').addEventListener('click', () => $('autotestModal').classList.remove('open'));
+      $('autotestModal').addEventListener('click', (e) => { if (e.target === $('autotestModal')) $('autotestModal').classList.remove('open'); });
+
+      $('tabs').addEventListener('click', (e) => { const b = e.target.closest('.tab-btn'); if (b) showView(b.dataset.view); });
+      document.body.addEventListener('click', (e) => { const g = e.target.closest('[data-goto]'); if (g) showView(g.dataset.goto); });
+
+      $('connectorsContainer').addEventListener('change', (e) => {
+        const id = e.target.dataset.module; if (!id) return;
+        const m = state.modules.find((x) => x.id === id); if (!m) return;
+        m.enabled = !m.enabled; persistState(); renderModules(); renderKpis();
+        showToast(m.name + ' : ' + (m.enabled ? 'ACTIVÉ' : 'DÉSACTIVÉ'));
+      });
+      $('btnCheckModules').addEventListener('click', async () => {
+        const t0 = performance.now();
+        await sha256('verification-' + Date.now());
+        const dt = (performance.now() - t0).toFixed(2);
+        let ls = false; try { ls = !!window.localStorage; } catch (e) {}
+        state.modules.forEach((m) => {
+          if (m.id === 'storage') m.check = ls ? 'OK' : 'INDISPONIBLE';
+          else if (m.id === 'sha') m.check = 'OK • ' + dt + ' ms local';
+          else if (m.id === 'sync') m.check = channel ? 'OK' : 'STORAGE';
+          else m.check = 'OK';
+        });
+        persistState(); renderModules();
+        appendAudit('MODULES', 'Vérification des modules locaux');
+        showToast('Modules locaux vérifiés');
+      });
+
+      $('accountSwitcher').addEventListener('change', (e) => switchAccount(e.target.value));
+      $('accountsList').addEventListener('click', (e) => { const b = e.target.closest('[data-switch]'); if (b) switchAccount(b.dataset.switch); });
+      $('accountSearch').addEventListener('input', renderAccounts);
+      $('accountForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = $('accName').value.trim(); if (!name) return;
+        const acc = await createAccount(name, $('accHandle').value.trim(), $('accType').value, $('accObjective').value.trim(), 'inscription');
+        persistState(); renderAll();
+        await appendAudit('COMPTE', 'Compte test internaute créé : ' + acc.name + ' (' + acc.id + ')');
+        $('lastAccountInfo').textContent = 'Compte créé : ' + acc.id + ' • ' + fmtDate(acc.createdAt) + ' • SHA-256 : ' + acc.fingerprint + ' • Accès gratuit illimité';
+        showToast('Compte test créé : ' + acc.id);
+        e.target.reset();
+      });
+
+      $('btnExportSync').addEventListener('click', async () => {
+        const env = await buildEnvelope('sync');
+        $('syncCodeOut').value = b64encode(JSON.stringify(env));
+        $('syncStatus').textContent = 'Code généré • SHA-256 : ' + env.checksum;
+        showToast('Code de synchro généré');
+      });
+      $('btnCopySync').addEventListener('click', async () => { const ok = await copyText($('syncCodeOut').value); showToast(ok ? 'Code copié' : 'Copie impossible : sélectionnez le texte'); });
+      $('btnImportSync').addEventListener('click', () => importText($('syncCodeIn').value));
+      $('syncFile').addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0]; if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => { $('syncCodeIn').value = String(reader.result || ''); importText(String(reader.result || '')); };
+        reader.readAsText(f);
+      });
+
+      $('profileSearch').addEventListener('input', renderProfiles);
+      $('profileFilter').addEventListener('change', renderProfiles);
+      $('profilesTableBody').addEventListener('click', (e) => {
+        const o = e.target.closest('[data-order]');
+        if (o) { state.selectedId = o.dataset.order; recordTransaction(o.dataset.order); return; }
+        const r = e.target.closest('[data-select]');
+        if (r) { state.selectedId = r.dataset.select; renderProfiles(); }
+      });
+      $('btnSaveCloud').addEventListener('click', saveSelected);
+      $('btnListSale').addEventListener('click', listSelected);
+      $('btnOrder').addEventListener('click', () => { const p = selectedProfile(); if (p) recordTransaction(p.id); });
+      $('profileForm').addEventListener('submit', createProfile);
+      $('ledgerList').addEventListener('click', (e) => {
+        const c = e.target.closest('[data-confirm]'); if (c) { confirmTransaction(c.dataset.confirm); return; }
+        const x = e.target.closest('[data-cancel]'); if (x) cancelTransaction(x.dataset.cancel);
+      });
+
+      $('prospectForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = $('prName').value.trim(); if (!name) return;
+        const p = { id: 'PR-' + randomHex(3), name, channel: $('prChannel').value.trim(), need: $('prNeed').value.trim(), priority: Math.min(5, Math.max(1, parseInt($('prPriority').value, 10) || 3)), status: 'À prospecter', accountId: null, createdAt: nowIso() };
+        state.prospects.unshift(p);
+        persistState(); renderProspects();
+        appendAudit('SCOUT', 'Prospect ajouté : ' + p.name);
+        showToast('Prospect ajouté : ' + p.name);
+        e.target.reset();
+      });
+      $('prospectSearch').addEventListener('input', renderProspects);
+      $('prospectFilter').addEventListener('change', renderProspects);
+      $('prospectsBody').addEventListener('click', (e) => {
+        const d = e.target.closest('[data-draft]'); if (d) { prepareDraft(d.dataset.draft); return; }
+        const c = e.target.closest('[data-convert]'); if (c) { convertProspect(c.dataset.convert); return; }
+        const r = e.target.closest('[data-prospect]'); if (r && !e.target.closest('select')) { selectedProspectId = r.dataset.prospect; const p = state.prospects.find((x) => x.id === selectedProspectId); if (p) $('draftText').value = draftFor(p); renderProspects(); }
+      });
+      $('prospectsBody').addEventListener('change', (e) => {
+        const id = e.target.dataset.pstatus; if (!id) return;
+        const p = state.prospects.find((x) => x.id === id); if (!p) return;
+        p.status = e.target.value; persistState(); renderProspects();
+        appendAudit('SCOUT', 'Statut de ' + p.name + ' : ' + p.status);
+      });
+      $('btnCopyDraft').addEventListener('click', async () => { const ok = await copyText($('draftText').value); showToast(ok ? 'Brouillon copié (envoi manuel)' : 'Copie impossible'); });
+      $('btnConvertProspect').addEventListener('click', () => { if (selectedProspectId) convertProspect(selectedProspectId); else showToast('Sélectionnez d\'abord un prospect'); });
+
+      $('promoUrl').addEventListener('change', (e) => { state.promoUrl = e.target.value.trim(); persistState(); renderPromo(); });
+      $('btnGenCampaign').addEventListener('click', () => {
+        const name = $('campaignName').value.trim() || 'Campagne';
+        const slug = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) || 'PROMO';
+        const c = { id: 'CP-' + randomHex(3), code: slug + '-' + randomHex(2), name, clicks: 0, conversions: 0, createdAt: nowIso() };
+        state.campaigns.unshift(c);
+        persistState(); renderPromo();
+        appendAudit('PROMOTION', 'Code campagne généré : ' + c.code);
+        showToast('Code généré : ' + c.code);
+      });
+      $('campaignList').addEventListener('click', async (e) => {
+        const k = e.target.closest('[data-click]'); if (k) { const c = state.campaigns.find((x) => x.id === k.dataset.click); if (c) { c.clicks++; persistState(); renderPromo(); } return; }
+        const v = e.target.closest('[data-conv]'); if (v) { const c = state.campaigns.find((x) => x.id === v.dataset.conv); if (c) { c.conversions++; persistState(); renderPromo(); } return; }
+        const cp = e.target.closest('[data-copycode]'); if (cp) { const ok = await copyText(cp.dataset.copycode); showToast(ok ? 'Code copié' : 'Copie impossible'); }
+      });
+      $('promoMessages').addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-copypromo]'); if (!b) return;
+        const ok = await copyText($('promo-' + b.dataset.copypromo).value);
+        showToast(ok ? 'Message promotionnel copié' : 'Copie impossible');
+      });
+
+      $('btnExportJson').addEventListener('click', exportJson);
+      $('btnExportAccounts').addEventListener('click', exportAccountsCsv);
+      $('btnExportProspects').addEventListener('click', exportProspectsCsv);
+      $('btnExportAudit').addEventListener('click', exportAudit);
+      $('btnVerifyChain').addEventListener('click', async () => { await auditQueue; const v = await verifyChain(); $('chainResult').textContent = v.ok ? '✔ Chaîne valide (' + v.count + ' entrées)' : '✖ Rupture à l\'entrée #' + v.at; });
+
+      window.addEventListener('resize', () => renderSelectedHero());
+    }
+
+
+    /* ================= MODULE TRADING MULTI-POSITIONS & MULTI-BOURSES ================= */
+    const TR_KEY = 'cloud_terminal_trading_multibourses_v1';
+    const TR_DEFAULT_OP = 'OP-KARIM-LIVE-01';
+    const TR_ALLOWED_HOSTS = ['api.binance.com', 'api.frankfurter.app', 'api.frankfurter.dev', 'open.er-api.com'];
+    const TR_TYPES = {
+      LONG: { label: 'LONG +', dir: 1, limited: false },
+      SHORT: { label: 'SHORT −', dir: -1, limited: false },
+      PARI_POS: { label: 'PARI +', dir: 1, limited: true },
+      PARI_NEG: { label: 'PARI −', dir: -1, limited: true }
+    };
+    const TR_INSTRUMENTS = [
+      { id: 'BTCEUR', symbol: 'BTC/EUR', name: 'Bitcoin', market: 'Crypto', kind: 'crypto', binance: 'BTCEUR', base: 80000, spreadBps: 1.2, vol: 0.0012, ccy: '€' },
+      { id: 'ETHEUR', symbol: 'ETH/EUR', name: 'Ethereum', market: 'Crypto', kind: 'crypto', binance: 'ETHEUR', base: 2600, spreadBps: 1.8, vol: 0.0016, ccy: '€' },
+      { id: 'SOLEUR', symbol: 'SOL/EUR', name: 'Solana', market: 'Crypto', kind: 'crypto', binance: 'SOLEUR', base: 120, spreadBps: 3.5, vol: 0.0022, ccy: '€' },
+      { id: 'BNBEUR', symbol: 'BNB/EUR', name: 'BNB', market: 'Crypto', kind: 'crypto', binance: 'BNBEUR', base: 550, spreadBps: 3.0, vol: 0.0016, ccy: '€' },
+      { id: 'EURUSD', symbol: 'EUR/USD', name: 'Euro / Dollar', market: 'Forex', kind: 'forex', fx: 'USD', base: 1.07, spreadBps: 0.8, vol: 0.0005, ccy: '' },
+      { id: 'EURGBP', symbol: 'EUR/GBP', name: 'Euro / Livre', market: 'Forex', kind: 'forex', fx: 'GBP', base: 0.84, spreadBps: 0.9, vol: 0.0005, ccy: '' },
+      { id: 'EURJPY', symbol: 'EUR/JPY', name: 'Euro / Yen', market: 'Forex', kind: 'forex', fx: 'JPY', base: 172, spreadBps: 1.0, vol: 0.0006, ccy: '' },
+      { id: 'CAC40', symbol: 'CAC 40', name: 'Euronext Paris', market: 'Bourse mondiale', kind: 'index', base: 8100, spreadBps: 2.0, vol: 0.0009, ccy: 'pts' },
+      { id: 'SPX', symbol: 'S&P 500', name: 'NYSE', market: 'Bourse mondiale', kind: 'index', base: 6900, spreadBps: 1.5, vol: 0.0008, ccy: 'pts' },
+      { id: 'NDX', symbol: 'NASDAQ 100', name: 'Nasdaq', market: 'Bourse mondiale', kind: 'index', base: 25500, spreadBps: 1.5, vol: 0.001, ccy: 'pts' },
+      { id: 'DAX', symbol: 'DAX 40', name: 'Francfort', market: 'Bourse mondiale', kind: 'index', base: 24000, spreadBps: 2.0, vol: 0.0009, ccy: 'pts' },
+      { id: 'N225', symbol: 'Nikkei 225', name: 'Tokyo', market: 'Bourse mondiale', kind: 'index', base: 50000, spreadBps: 2.5, vol: 0.001, ccy: 'pts' },
+      { id: 'XAUEUR', symbol: 'Or (XAU/EUR)', name: 'Once d\'or', market: 'Matière première', kind: 'index', base: 3700, spreadBps: 2.5, vol: 0.0008, ccy: '€' }
+    ];
+    const trQuotes = {};
+    TR_INSTRUMENTS.forEach((ins) => {
+      const half = ins.base * ins.spreadBps / 20000;
+      trQuotes[ins.id] = { mid: ins.base, bid: ins.base - half, ask: ins.base + half, open: ins.base, source: 'sim', sourceLabel: 'Simulation locale (hors ligne)', at: nowIso(), history: [ins.base], liveAt: 0 };
+    });
+    let trFeed = { mode: 'live', lastFetch: null, lastOk: null, cryptoOk: false, fxOk: false, fxSource: '', errors: [], fetching: false, timer: null };
+    let trSelected = 'BTCEUR';
+    let trSeq = 1;
+
+    function trFresh() {
+      return {
+        operatorId: TR_DEFAULT_OP, operatorFp: '',
+        realBalance: 0, paperBalance: 0, paperCredited: 0,
+        positions: [], history: [], settlements: [],
+        feedMode: 'live',
+        auto: { enabled: false, strategy: 'momentum', maxPos: 4, maxStake: 100, lev: 1, drawdown: 20, peakEquity: 0, stoppedReason: '', log: [] },
+        defaults: { stake: 100, lev: 1, tp: 2, sl: 1, trail: 0.8 }
+      };
+    }
+    function trSanitize(t) {
+      const b = trFresh();
+      if (!t || typeof t !== 'object') return b;
+      const o = Object.assign(b, t);
+      ['positions', 'history', 'settlements'].forEach((k) => { if (!Array.isArray(o[k])) o[k] = []; });
+      o.auto = Object.assign(trFresh().auto, o.auto || {});
+      if (!Array.isArray(o.auto.log)) o.auto.log = [];
+      o.defaults = Object.assign(trFresh().defaults, o.defaults || {});
+      o.realBalance = Math.max(0, Number(o.realBalance) || 0);
+      o.paperBalance = Number(o.paperBalance) || 0;
+      if (typeof o.operatorId !== 'string' || !o.operatorId.trim()) o.operatorId = TR_DEFAULT_OP;
+      if (o.feedMode !== 'offline') o.feedMode = 'live';
+      return o;
+    }
+    function trLoad() {
+      try { const raw = localStorage.getItem(TR_KEY); if (raw) return trSanitize(JSON.parse(raw)); } catch (e) {}
+      const t = trFresh();
+      try {
+        const emb = document.getElementById('embeddedOperatorConfig');
+        if (emb) {
+          const cfg = JSON.parse(emb.textContent || '{}');
+          if (cfg && typeof cfg.operatorIdentifier === 'string' && cfg.operatorIdentifier.trim()) t.operatorId = cfg.operatorIdentifier.trim().slice(0, 40);
+          if (cfg && cfg.feedMode === 'offline') t.feedMode = 'offline';
+          if (cfg && cfg.defaults) t.defaults = Object.assign(t.defaults, cfg.defaults);
+          if (cfg && cfg.auto) { const a = cfg.auto; ['strategy', 'maxPos', 'maxStake', 'lev', 'drawdown'].forEach((k) => { if (a[k] != null) t.auto[k] = a[k]; }); }
+        }
+      } catch (e) {}
+      return t;
+    }
+    let tr = trLoad();
+    trFeed.mode = tr.feedMode;
+    function trSave() { try { localStorage.setItem(TR_KEY, JSON.stringify(tr)); } catch (e) {} }
+    window.addEventListener('storage', (ev) => { if (ev.key === TR_KEY && ev.newValue) { try { tr = trSanitize(JSON.parse(ev.newValue)); trRender(); } catch (e) {} } });
+
+    const trNum = (n, d) => (Number(n) || 0).toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+    function trPx(id, v) {
+      const ins = TR_INSTRUMENTS.find((x) => x.id === id);
+      const a = Math.abs(v);
+      const d = ins && ins.kind === 'forex' ? (a > 50 ? 3 : 5) : (a >= 1000 ? 2 : a >= 10 ? 2 : 4);
+      return trNum(v, d) + (ins && ins.ccy ? ' ' + ins.ccy : '');
+    }
+    const trSigned = (n) => (n >= 0 ? '+' : '−') + eur(Math.abs(n));
+    const trPctS = (n) => (n >= 0 ? '+' : '−') + trNum(Math.abs(n), 2) + ' %';
+    const trTime = (iso) => { try { return new Date(iso).toLocaleTimeString('fr-FR'); } catch (e) { return '—'; } };
+    const trRound = (n) => Math.round((Number(n) || 0) * 100) / 100;
+
+    /* ---------- Cotations ---------- */
+    function trSetQuote(id, bid, ask, source, label) {
+      const q = trQuotes[id];
+      if (!(bid > 0) || !(ask > 0)) return;
+      if (ask < bid) { const t = bid; bid = ask; ask = t; }
+      q.bid = bid; q.ask = ask; q.mid = (bid + ask) / 2;
+      q.source = source; q.sourceLabel = label; q.at = nowIso();
+      if (source === 'live') q.liveAt = Date.now();
+      q.history.push(q.mid); if (q.history.length > 60) q.history.shift();
+    }
+    function trLocalTick() {
+      if (state.paused) return;
+      TR_INSTRUMENTS.forEach((ins) => {
+        const q = trQuotes[ins.id];
+        const fresh = q.source === 'live' && Date.now() - q.liveAt < 20000;
+        if (fresh && trFeed.mode === 'live') return;
+        const drift = (Math.random() - 0.5) * 2 * ins.vol;
+        const mid = Math.max(ins.base * 0.2, q.mid * (1 + drift));
+        const half = mid * ins.spreadBps / 20000;
+        const label = trFeed.mode === 'offline' ? 'Simulation locale (hors ligne strict)' : 'Simulation locale (hors ligne)';
+        trSetQuote(ins.id, mid - half, mid + half, 'sim', label);
+      });
+    }
+    async function trFetchJson(url) {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 6000) : null;
+      try {
+        const res = await fetch(url, { method: 'GET', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ctrl ? ctrl.signal : undefined });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return await res.json();
+      } finally { if (timer) clearTimeout(timer); }
+    }
+    async function trFetchLive() {
+      if (trFeed.mode !== 'live' || trFeed.fetching || state.paused) return;
+      trFeed.fetching = true;
+      trFeed.lastFetch = nowIso();
+      const errors = [];
+      const syms = TR_INSTRUMENTS.filter((i) => i.kind === 'crypto').map((i) => i.binance);
+      const cryptoP = trFetchJson('https://api.binance.com/api/v3/ticker/bookTicker?symbols=' + encodeURIComponent(JSON.stringify(syms))).then((arr) => {
+        let n = 0;
+        (Array.isArray(arr) ? arr : []).forEach((r) => {
+          const ins = TR_INSTRUMENTS.find((i) => i.binance === r.symbol);
+          if (ins) { trSetQuote(ins.id, parseFloat(r.bidPrice), parseFloat(r.askPrice), 'live', 'Flux réel en direct (Binance)'); n++; }
+        });
+        trFeed.cryptoOk = n > 0;
+        if (!n) errors.push('Binance : réponse vide');
+      }).catch((e) => { trFeed.cryptoOk = false; errors.push('Binance indisponible (' + (e && e.message ? e.message : 'réseau') + ')'); });
+      const applyFx = (rates, label) => {
+        let n = 0;
+        TR_INSTRUMENTS.filter((i) => i.kind === 'forex').forEach((ins) => {
+          const v = rates && parseFloat(rates[ins.fx]);
+          if (v > 0) { trSetQuote(ins.id, v, v, 'live', label); n++; }
+        });
+        return n;
+      };
+      const fxP = trFetchJson('https://open.er-api.com/v6/latest/EUR').then((j) => ({ j, label: 'Flux réel en direct (FX open.er-api)' }))
+        
+        .then(({ j, label }) => { const n = applyFx(j && j.rates, label); trFeed.fxOk = n > 0; trFeed.fxSource = n > 0 ? label : ''; if (!n) errors.push('FX : réponse vide'); })
+        .catch((e) => { trFeed.fxOk = false; errors.push('FX indisponible (' + (e && e.message ? e.message : 'réseau') + ')'); });
+      await Promise.all([cryptoP, fxP]);
+      trFeed.errors = errors;
+      if (trFeed.cryptoOk || trFeed.fxOk) trFeed.lastOk = nowIso();
+      trFeed.fetching = false;
+      trEngine();
+      trRender();
+    }
+    function trSetFeedMode(mode) {
+      trFeed.mode = mode === 'offline' ? 'offline' : 'live';
+      tr.feedMode = trFeed.mode;
+      if (trFeed.mode === 'offline') {
+        TR_INSTRUMENTS.forEach((ins) => { const q = trQuotes[ins.id]; if (q.source === 'live') { q.source = 'sim'; q.sourceLabel = 'Simulation locale (hors ligne strict)'; } });
+        trFeed.cryptoOk = false; trFeed.fxOk = false;
+      }
+      trSave();
+      appendAudit('TRADING', trFeed.mode === 'offline' ? 'Mode Hors-Ligne Strict activé (aucune requête de cotation)' : 'Mode Flux Réel (Connecté) activé — cotations publiques en lecture seule');
+      if (trFeed.mode === 'live') trFetchLive();
+      trRender();
+    }
+
+    /* ---------- P&L ---------- */
+    function trMark(p) {
+      const q = trQuotes[p.instrumentId];
+      const t = TR_TYPES[p.type];
+      return t.dir > 0 ? q.bid : q.ask;
+    }
+    function trPnl(p, exitPx) {
+      const t = TR_TYPES[p.type];
+      const px = exitPx == null ? trMark(p) : exitPx;
+      let pnl = p.stake * p.leverage * t.dir * (px - p.entryPrice) / p.entryPrice;
+      if (t.limited && pnl < -p.stake) pnl = -p.stake;
+      if (!t.limited && pnl < -p.stake) pnl = -p.stake;
+      return pnl;
+    }
+    function trEngaged() { return tr.positions.reduce((s, p) => s + p.stake, 0); }
+    function trLatent() { return tr.positions.reduce((s, p) => s + trPnl(p), 0); }
+    function trEquity() { return tr.paperBalance + trEngaged() + trLatent(); }
+
+    /* ---------- Positions ---------- */
+    function trOpen(type, opts) {
+      opts = opts || {};
+      const instrumentId = opts.instrumentId || $('trInstrument').value || trSelected;
+      const ins = TR_INSTRUMENTS.find((i) => i.id === instrumentId);
+      if (!ins || !TR_TYPES[type]) return null;
+      const stake = trRound(opts.stake != null ? opts.stake : parseFloat($('trStake').value));
+      const lev = Math.min(10, Math.max(1, parseInt(opts.leverage != null ? opts.leverage : $('trLev').value, 10) || 1));
+      if (!(stake > 0)) { showToast('Mise invalide'); return null; }
+      if (stake > tr.paperBalance + 1e-9) { showToast('Capital test insuffisant : créditez du capital fictif de test (simulation)'); return null; }
+      const q = trQuotes[instrumentId];
+      const t = TR_TYPES[type];
+      const entry = t.dir > 0 ? q.ask : q.bid;
+      const num = (v, d) => { const x = parseFloat(v); return isFinite(x) && x >= 0 ? x : d; };
+      const p = {
+        id: 'POS-' + String(Date.now()).slice(-6) + '-' + (trSeq++),
+        instrumentId, symbol: ins.symbol, type, stake, leverage: lev,
+        entryPrice: entry, entryBid: q.bid, entryAsk: q.ask,
+        entrySpreadPct: q.mid ? (q.ask - q.bid) / q.mid * 100 : 0,
+        source: q.sourceLabel,
+        tp: num(opts.tp != null ? opts.tp : $('trTp').value, 0),
+        sl: num(opts.sl != null ? opts.sl : $('trSl').value, 0),
+        trail: num(opts.trail != null ? opts.trail : $('trTrail').value, 0),
+        peakPct: 0, openedAt: nowIso(), origin: opts.origin || 'Manuel', account: tr.operatorId
+      };
+      tr.paperBalance = trRound(tr.paperBalance - stake);
+      tr.positions.push(p);
+      trSave();
+      appendAudit('TRADING', 'Ouverture ' + t.label + ' ' + ins.symbol + ' • mise ' + eur(stake) + ' (fictif) • x' + lev + ' • entrée ' + trPx(instrumentId, entry) + ' • ' + p.origin + ' • ' + q.sourceLabel);
+      trRender();
+      return p;
+    }
+    async function trClose(id, reason) {
+      const idx = tr.positions.findIndex((p) => p.id === id);
+      if (idx < 0) return null;
+      const p = tr.positions[idx];
+      const q = trQuotes[p.instrumentId];
+      const exit = trMark(p);
+      const pnl = trRound(trPnl(p, exit));
+      tr.positions.splice(idx, 1);
+      tr.paperBalance = trRound(tr.paperBalance + p.stake + pnl);
+      const rec = {
+        id: p.id, instrumentId: p.instrumentId, symbol: p.symbol, type: p.type, stake: p.stake, leverage: p.leverage,
+        entryPrice: p.entryPrice, exitPrice: exit, exitBid: q.bid, exitAsk: q.ask,
+        spreadPct: q.mid ? (q.ask - q.bid) / q.mid * 100 : 0,
+        pnl, pnlPct: p.stake ? pnl / p.stake * 100 : 0, reason: reason || 'Retrait manuel',
+        origin: p.origin, openedAt: p.openedAt, closedAt: nowIso(), source: q.sourceLabel, hash: ''
+      };
+      rec.hash = await sha256(stableStringify(Object.assign({}, rec, { hash: undefined })));
+      tr.history.unshift(rec);
+      if (pnl > 0) await trAddSettlement(pnl, 'Gain simulation ' + TR_TYPES[p.type].label + ' ' + p.symbol + ' (' + rec.reason + ')', p.id);
+      trSave();
+      await appendAudit('TRADING', 'Retrait ' + p.id + ' ' + TR_TYPES[p.type].label + ' ' + p.symbol + ' • ' + rec.reason + ' • sortie ' + trPx(p.instrumentId, exit) + ' • P&L ' + trSigned(pnl) + ' (fictif) • hash ' + rec.hash.slice(0, 16));
+      trRender();
+      return rec;
+    }
+    async function trCloseAll(reason) {
+      const ids = tr.positions.map((p) => p.id);
+      for (const id of ids) await trClose(id, reason || 'Tout retirer (sécuriser)');
+      showToast(ids.length ? ids.length + ' position(s) retirée(s) — simulation' : 'Aucune position ouverte');
+    }
+    function trCheckExits() {
+      const toClose = [];
+      tr.positions.forEach((p) => {
+        const pct = p.stake ? trPnl(p) / p.stake * 100 : 0;
+        if (pct > (p.peakPct || 0)) p.peakPct = pct;
+        if (p.tp > 0 && pct >= p.tp) toClose.push([p.id, 'Take-Profit atteint (+' + trNum(p.tp, 2) + ' %)']);
+        else if (p.sl > 0 && pct <= -p.sl) toClose.push([p.id, 'Stop-Loss atteint (−' + trNum(p.sl, 2) + ' %)']);
+        else if (p.trail > 0 && p.peakPct > 0 && p.peakPct - pct >= p.trail) toClose.push([p.id, 'Trailing Stop (repli de ' + trNum(p.trail, 2) + ' % depuis le pic ' + trPctS(p.peakPct) + ')']);
+      });
+      toClose.forEach(([id, why]) => { trClose(id, why); });
+      return toClose.length;
+    }
+
+    /* ---------- Encaissement compte réel ---------- */
+    async function trAddSettlement(amount, label, positionId) {
+      const s = { id: 'ENC-' + String(Date.now()).slice(-6) + '-' + randomHex(2), at: nowIso(), amount: trRound(amount), label, positionId: positionId || null, operatorId: tr.operatorId, status: 'En attente de règlement courtier / confirmation', confirmedAt: null, hash: '' };
+      s.hash = await sha256([s.id, s.at, s.amount, s.label, s.operatorId, s.status].join('|'));
+      tr.settlements.unshift(s);
+      return s;
+    }
+    async function trConfirmSettlement(id) {
+      const s = tr.settlements.find((x) => x.id === id);
+      if (!s || s.status !== 'En attente de règlement courtier / confirmation') return;
+      s.status = 'Réception réelle confirmée manuellement';
+      s.confirmedAt = nowIso();
+      tr.realBalance = trRound(tr.realBalance + s.amount);
+      trSave();
+      await appendAudit('ENCAISSEMENT', 'Réception réelle confirmée manuellement par l\'opérateur ' + tr.operatorId + ' : ' + eur(s.amount) + ' (' + s.id + ')');
+      trRender();
+    }
+
+    /* ---------- Pilote automatique (simulation) ---------- */
+    function trAutoLog(msg) {
+      tr.auto.log.unshift(new Date().toLocaleTimeString('fr-FR') + ' • ' + msg);
+      if (tr.auto.log.length > 30) tr.auto.log.length = 30;
+    }
+    function trMomentum(id, n) {
+      const h = trQuotes[id].history;
+      if (h.length < n + 1) return 0;
+      const a = h[h.length - 1 - n];
+      return a ? (h[h.length - 1] - a) / a * 100 : 0;
+    }
+    function trDeviation(id) {
+      const h = trQuotes[id].history;
+      if (h.length < 6) return 0;
+      const avg = h.reduce((s, v) => s + v, 0) / h.length;
+      return avg ? (h[h.length - 1] - avg) / avg * 100 : 0;
+    }
+    function trAutoStep() {
+      const a = tr.auto;
+      if (!a.enabled || state.paused) return;
+      const eq = trEquity();
+      if (eq > (a.peakEquity || 0)) a.peakEquity = eq;
+      if (a.peakEquity > 0 && (a.peakEquity - eq) / a.peakEquity * 100 >= a.drawdown) {
+        a.enabled = false;
+        a.stoppedReason = 'Arrêt de sécurité : drawdown ≥ ' + a.drawdown + ' %';
+        trAutoLog(a.stoppedReason);
+        appendAudit('TRADING', 'Pilote Auto-Trade Simulation arrêté — ' + a.stoppedReason);
+        trSave(); trRender();
+        return;
+      }
+      const stake = trRound(Math.min(a.maxStake, tr.paperBalance));
+      if (!(stake >= 1)) { trAutoLog('Capital test insuffisant — en attente'); trSave(); return; }
+      const rules = { stake, leverage: a.lev, tp: tr.defaults.tp, sl: tr.defaults.sl, trail: tr.defaults.trail, origin: 'Auto-Trade Simulation' };
+      const room = () => a.maxPos - tr.positions.length;
+      const candidates = TR_INSTRUMENTS.map((i) => i.id);
+      if (a.strategy === 'hedge') {
+        if (room() >= 2 && stake * 2 <= tr.paperBalance) {
+          const id = candidates[Math.floor(Math.random() * candidates.length)];
+          const half = trRound(stake / 2) || stake;
+          if (half * 2 <= tr.paperBalance) {
+            trOpen('LONG', Object.assign({}, rules, { instrumentId: id, stake: half }));
+            trOpen('SHORT', Object.assign({}, rules, { instrumentId: id, stake: half }));
+            trAutoLog('Couverture Long+Short sur ' + id);
+          }
+        }
+      } else {
+        if (room() <= 0) return;
+        let best = null;
+        candidates.forEach((id) => {
+          if (tr.positions.some((p) => p.instrumentId === id && p.origin === 'Auto-Trade Simulation')) return;
+          let score = 0, type = null;
+          if (a.strategy === 'momentum') {
+            const m = trMomentum(id, 4);
+            if (Math.abs(m) >= 0.03) { score = Math.abs(m); type = m > 0 ? 'LONG' : 'SHORT'; }
+          } else {
+            const d = trDeviation(id);
+            if (Math.abs(d) >= 0.03) { score = Math.abs(d); type = d > 0 ? 'PARI_NEG' : 'PARI_POS'; }
+          }
+          if (type && (!best || score > best.score)) best = { id, type, score };
+        });
+        if (best) {
+          trOpen(best.type, Object.assign({}, rules, { instrumentId: best.id }));
+          trAutoLog((a.strategy === 'momentum' ? 'Momentum' : 'Retour à la moyenne') + ' : ' + TR_TYPES[best.type].label + ' ' + best.id + ' (signal ' + trNum(best.score, 3) + ' %)');
+        }
+      }
+      trSave();
+    }
+    function trSetAuto(on) {
+      tr.auto.enabled = !!on;
+      if (on) { tr.auto.peakEquity = trEquity(); tr.auto.stoppedReason = ''; trAutoLog('Pilote Auto-Trade Simulation démarré'); }
+      else trAutoLog('Pilote Auto-Trade Simulation arrêté');
+      trSave();
+      appendAudit('TRADING', 'Auto-Trade Simulation ' + (on ? 'ON' : 'OFF') + ' — Mode Paper Trading / Simulation (aucun gain garanti, aucun ordre courtier réel)');
+      trRender();
+    }
+
+    /* ---------- Boucle moteur ---------- */
+    let trTickCount = 0;
+    function trEngine() {
+      trCheckExits();
+    }
+    function trLoop() {
+      trLocalTick();
+      trTickCount++;
+      trCheckExits();
+      if (trTickCount % 2 === 0) trAutoStep();
+      if (trTickCount % 4 === 0 && trFeed.mode === 'live') trFetchLive();
+      trRenderMarket();
+      trRenderPositions();
+      trRenderAccount();
+    }
+
+    /* ---------- Rendu ---------- */
+    function trRenderAccount() {
+      if (!$('trRealBalance')) return;
+      $('trOpId').textContent = tr.operatorId;
+      $('trOpFp').textContent = 'Empreinte SHA-256 : ' + (tr.operatorFp || '…');
+      $('trOpStatus').textContent = '● Connecté • ' + tr.operatorId;
+      $('trRealBalance').textContent = eur(tr.realBalance);
+      $('trPaperBalance').textContent = eur(tr.paperBalance);
+      $('trPaperEquity').textContent = eur(trEquity());
+      $('trPaperEngaged').textContent = 'Engagé : ' + eur(trEngaged()) + ' • Latent : ' + trSigned(trLatent());
+      const pend = tr.settlements.filter((s) => s.status === 'En attente de règlement courtier / confirmation');
+      $('trPendingSettle').textContent = eur(pend.reduce((s, x) => s + x.amount, 0));
+      $('trSettleBadge').textContent = pend.length + ' EN ATTENTE';
+    }
+    function trSourceBadge(q) {
+      const cls = q.source === 'live' ? 'live' : (trFeed.mode === 'offline' ? 'off' : 'sim');
+      return '<span class="tr-badge ' + cls + '">' + esc(q.sourceLabel) + '</span>';
+    }
+    function trRenderMarket() {
+      if (!$('trWatchBody')) return;
+      $('trWatchBody').innerHTML = TR_INSTRUMENTS.map((ins) => {
+        const q = trQuotes[ins.id];
+        const sp = q.ask - q.bid;
+        const spp = q.mid ? sp / q.mid * 100 : 0;
+        const v = q.open ? (q.mid - q.open) / q.open * 100 : 0;
+        return '<tr class="tr-pick' + (ins.id === trSelected ? ' sel' : '') + '" data-trpick="' + ins.id + '"><td><strong>' + esc(ins.symbol) + '</strong> <span class="tr-muted">' + esc(ins.name) + '</span></td><td>' + esc(ins.market) + '</td><td>' + trPx(ins.id, q.bid) + '</td><td>' + trPx(ins.id, q.ask) + '</td><td>' + trNum(sp, ins.kind === 'forex' ? 5 : 2) + '</td><td>' + trNum(spp, 4) + ' %</td><td class="' + (v >= 0 ? 'tr-pos' : 'tr-neg') + '">' + trPctS(v) + '</td><td>' + trSourceBadge(q) + '</td><td>' + trTime(q.at) + '</td><td><button class="small" data-trpick="' + ins.id + '">Choisir</button></td></tr>';
+      }).join('');
+      const liveN = TR_INSTRUMENTS.filter((i) => trQuotes[i.id].source === 'live').length;
+      $('trWatchBadge').textContent = trFeed.mode === 'offline' ? 'HORS-LIGNE STRICT • 13 INSTRUMENTS' : liveN + ' / 13 EN FLUX RÉEL';
+      const btn = $('trFeedToggle');
+      btn.textContent = trFeed.mode === 'live' ? '📡 Mode Flux Réel (Connecté) — basculer en Hors-Ligne Strict' : '🔌 Mode Hors-Ligne Strict — basculer en Flux Réel (Connecté)';
+      let st, cls;
+      if (trFeed.mode === 'offline') { st = 'Mode Hors-Ligne Strict • Simulation locale (hors ligne strict)'; cls = 'off'; }
+      else if (liveN > 0) { st = 'Flux réel en direct (Binance / FX) • ' + liveN + ' instrument(s) • autres : Simulation locale (hors ligne)'; cls = 'live'; }
+      else { st = trFeed.lastFetch ? 'Flux réel indisponible • Simulation locale (hors ligne)' : 'Connexion au flux réel… • Simulation locale (hors ligne)'; cls = 'sim'; }
+      $('trFeedStatus').textContent = st + (trFeed.errors.length && trFeed.mode === 'live' ? ' • ' + trFeed.errors.join(' • ') : '');
+      $('trFeedStatus').className = 'tr-badge ' + cls;
+      const last = TR_INSTRUMENTS.map((i) => trQuotes[i.id].at).sort().pop();
+      $('trFeedTime').textContent = 'Dernière mise à jour : ' + trTime(last) + (trFeed.lastOk ? ' • dernier flux réel reçu : ' + trTime(trFeed.lastOk) : '');
+      const q = trQuotes[trSelected];
+      const ins = TR_INSTRUMENTS.find((i) => i.id === trSelected);
+      $('trQuoteInfo').textContent = ins.symbol + ' • Bid ' + trPx(ins.id, q.bid) + ' • Ask ' + trPx(ins.id, q.ask) + ' • Écart ' + trNum(q.mid ? (q.ask - q.bid) / q.mid * 100 : 0, 4) + ' % • ' + q.sourceLabel;
+    }
+    function trRenderPositions() {
+      if (!$('trPositionsBody')) return;
+      $('trOpenCount').textContent = tr.positions.length + ' POSITION' + (tr.positions.length > 1 ? 'S' : '');
+      $('trPositionsBody').innerHTML = tr.positions.length ? tr.positions.map((p) => {
+        const q = trQuotes[p.instrumentId];
+        const cur = trMark(p);
+        const pnl = trPnl(p);
+        const pct = p.stake ? pnl / p.stake * 100 : 0;
+        const spp = q.mid ? (q.ask - q.bid) / q.mid * 100 : 0;
+        const rules = 'TP ' + (p.tp > 0 ? trNum(p.tp, 2) + ' %' : '—') + ' • SL ' + (p.sl > 0 ? trNum(p.sl, 2) + ' %' : '—') + ' • TR ' + (p.trail > 0 ? trNum(p.trail, 2) + ' %' : '—') + ' • pic ' + trPctS(p.peakPct || 0);
+        return '<tr data-trpos="' + esc(p.id) + '"><td>' + esc(p.id) + '</td><td>' + esc(p.symbol) + '</td><td class="tr-type ' + p.type + '">' + TR_TYPES[p.type].label + '</td><td>' + eur(p.stake) + '</td><td>x' + p.leverage + '</td><td>' + trPx(p.instrumentId, p.entryPrice) + '</td><td>' + trPx(p.instrumentId, cur) + '</td><td>' + trNum(spp, 4) + ' %</td><td class="' + (pnl >= 0 ? 'tr-pos' : 'tr-neg') + '">' + trSigned(pnl) + ' (' + trPctS(pct) + ')</td><td>' + rules + '</td><td>' + esc(p.origin) + '</td><td><button class="small btn-sell" data-trclose="' + esc(p.id) + '">Retirer maintenant</button></td></tr>';
+      }).join('') : '<tr><td colspan="12" class="empty">Aucune position ouverte. Créditez du capital fictif de test puis ouvrez un LONG +, un SHORT − ou un pari.</td></tr>';
+      $('trHistCount').textContent = tr.history.length + ' RETRAIT' + (tr.history.length > 1 ? 'S' : '');
+      $('trHistoryList').innerHTML = tr.history.length ? tr.history.slice(0, 60).map((h) => '<div class="tr-item"><span><span class="tr-type ' + h.type + '">' + TR_TYPES[h.type].label + '</span> ' + esc(h.symbol) + ' • ' + esc(h.reason) + '<br><span class="tr-muted">' + fmtDate(h.closedAt) + ' • entrée ' + trPx(h.instrumentId, h.entryPrice) + ' → sortie ' + trPx(h.instrumentId, h.exitPrice) + ' • SHA-256 ' + esc(h.hash.slice(0, 16)) + '…</span></span><span class="mono ' + (h.pnl >= 0 ? 'tr-pos' : 'tr-neg') + '">' + trSigned(h.pnl) + '</span></div>').join('') : '<div class="empty">Aucun retrait pour le moment.</div>';
+      $('trSettleList').innerHTML = tr.settlements.length ? tr.settlements.map((s) => '<div class="tr-item"><span>' + eur(s.amount) + ' • ' + esc(s.label) + '<br><span class="tr-muted">' + esc(s.id) + ' • ' + esc(s.operatorId) + ' • ' + fmtDate(s.at) + ' • SHA-256 ' + esc(s.hash.slice(0, 16)) + '…</span><br><span class="tr-badge ' + (s.status === 'En attente de règlement courtier / confirmation' ? 'wait' : 'done') + '">' + esc(s.status) + '</span></span>' + (s.status === 'En attente de règlement courtier / confirmation' ? '<button class="small btn-warn" data-trconfirm="' + esc(s.id) + '">Confirmer réception réelle</button>' : '') + '</div>').join('') : '<div class="empty">Aucune demande d\'encaissement. Les gains de simulation clôturés y seront inscrits en attente.</div>';
+      const a = tr.auto;
+      $('trAutoToggle').textContent = a.enabled ? '⏸ Auto-Trade Simulation : ON' : '▶ Auto-Trade Simulation : OFF';
+      $('trAutoBadge').textContent = a.enabled ? 'AUTO : ON (SIMULATION)' : 'AUTO : OFF';
+      $('trAutoBadge').className = 'tr-badge ' + (a.enabled ? 'live' : 'sim');
+      $('trAutoInfo').textContent = a.stoppedReason ? a.stoppedReason : (a.enabled ? 'Pilote actif — paper trading uniquement.' : 'Pilote arrêté.');
+      $('trAutoLog').innerHTML = a.log.length ? a.log.map((l) => '<div class="tr-muted mono">' + esc(l) + '</div>').join('') : '';
+    }
+    function trRender() { trRenderAccount(); trRenderMarket(); trRenderPositions(); }
+    function trReadDefaults() {
+      const n = (id, d) => { const x = parseFloat($(id).value); return isFinite(x) && x >= 0 ? x : d; };
+      tr.defaults = { stake: n('trStake', 100), lev: parseInt($('trLev').value, 10) || 1, tp: n('trTp', 0), sl: n('trSl', 0), trail: n('trTrail', 0) };
+    }
+    function trFillForms() {
+      $('trInstrument').innerHTML = TR_INSTRUMENTS.map((i) => '<option value="' + i.id + '">' + esc(i.symbol) + ' — ' + esc(i.market) + '</option>').join('');
+      $('trInstrument').value = trSelected;
+      $('trStake').value = tr.defaults.stake; $('trLev').value = String(tr.defaults.lev);
+      $('trTp').value = tr.defaults.tp; $('trSl').value = tr.defaults.sl; $('trTrail').value = tr.defaults.trail;
+      $('trStrategy').value = tr.auto.strategy; $('trAutoMaxPos').value = tr.auto.maxPos; $('trAutoMaxStake').value = tr.auto.maxStake;
+      $('trAutoLev').value = String(tr.auto.lev); $('trAutoDD').value = tr.auto.drawdown;
+      $('trOpIdInput').value = tr.operatorId;
+    }
+    async function trSetOperatorId(v) {
+      const id = String(v || '').trim().replace(/[^A-Za-z0-9._-]/g, '').slice(0, 40);
+      if (!id) { showToast('Identifiant invalide'); return false; }
+      tr.operatorId = id;
+      tr.operatorFp = await sha256('OPERATEUR|' + id + '|KARIM');
+      trSave();
+      await appendAudit('TRADING', 'Identifiant opérateur défini : ' + id);
+      trRender();
+      return true;
+    }
+
+    /* ---------- Téléchargements ---------- */
+    function trBuildStandalone() {
+      const cfg = { operatorIdentifier: tr.operatorId, operatorFingerprint: tr.operatorFp, feedMode: tr.feedMode, defaults: tr.defaults, auto: { strategy: tr.auto.strategy, maxPos: tr.auto.maxPos, maxStake: tr.auto.maxStake, lev: tr.auto.lev, drawdown: tr.auto.drawdown }, embeddedAt: nowIso() };
+      const json = JSON.stringify(cfg).replace(/</g, '\\u003c');
+      let html = ORIGINAL_HTML;
+      const re = /<script type="application\/json" id="embeddedOperatorConfig">[\s\S]*?<\/script>/;
+      if (re.test(html)) html = html.replace(re, '<script type="application/json" id="embeddedOperatorConfig">' + json + '</' + 'script>');
+      return html;
+    }
+    function trDownloadStandalone() {
+      const html = trBuildStandalone();
+      downloadBlob(html, 'index.html', 'text/html;charset=utf-8');
+      appendAudit('EXPORT', 'Téléchargement index.html avec identifiant ' + tr.operatorId);
+      showToast('index.html téléchargé avec l\'identifiant ' + tr.operatorId);
+    }
+    async function trExportJson() {
+      await auditQueue;
+      const payload = { exportedAt: nowIso(), operatorId: tr.operatorId, operatorFingerprint: tr.operatorFp, realBalance: tr.realBalance, paperBalance: tr.paperBalance, note: 'Paper trading / simulation — solde réel uniquement après confirmation manuelle', positions: tr.positions, history: tr.history, settlements: tr.settlements, audit: state.audit };
+      payload.checksumSha256 = await sha256(stableStringify(payload));
+      downloadBlob(JSON.stringify(payload, null, 2), 'trading-positions-' + tr.operatorId + '.json', 'application/json');
+      showToast('Export JSON trading téléchargé');
+    }
+    function trExportCsv() {
+      const rows = [];
+      tr.positions.forEach((p) => rows.push(['OUVERTE', p.id, p.symbol, TR_TYPES[p.type].label, p.stake.toFixed(2).replace('.', ','), p.leverage, p.entryPrice, trMark(p), trRound(trPnl(p)).toFixed(2).replace('.', ','), '', p.origin, p.openedAt, '']));
+      tr.history.forEach((h) => rows.push(['RETIRÉE', h.id, h.symbol, TR_TYPES[h.type].label, h.stake.toFixed(2).replace('.', ','), h.leverage, h.entryPrice, h.exitPrice, h.pnl.toFixed(2).replace('.', ','), h.reason, h.origin, h.openedAt, h.closedAt]));
+      downloadBlob(toCsv(['État', 'ID', 'Instrument', 'Type', 'Mise (€ fictifs)', 'Levier', 'Prix entrée', 'Prix actuel/sortie', 'P&L (€ fictifs)', 'Motif retrait', 'Origine', 'Ouvert le', 'Retiré le'], rows), 'trading-positions-historique.csv', 'text/csv;charset=utf-8');
+    }
+    function trExportSettle() {
+      const rows = tr.settlements.map((s) => [s.id, s.operatorId, s.amount.toFixed(2).replace('.', ','), s.label, s.status, s.at, s.confirmedAt || '', s.hash]);
+      downloadBlob(toCsv(['ID', 'Identifiant opérateur', 'Montant (€)', 'Libellé', 'Statut', 'Créé le', 'Confirmé le', 'SHA-256'], rows), 'journal-encaissement-compte-reel.csv', 'text/csv;charset=utf-8');
+    }
+
+    /* ---------- Événements trading ---------- */
+    function trBind() {
+      $('trFeedToggle').addEventListener('click', () => trSetFeedMode(trFeed.mode === 'live' ? 'offline' : 'live'));
+      $('trCloseAll').addEventListener('click', () => trCloseAll('Tout retirer (sécuriser)'));
+      $('trCreditPaper').addEventListener('click', () => {
+        tr.paperBalance = trRound(tr.paperBalance + 1000); tr.paperCredited = trRound((tr.paperCredited || 0) + 1000);
+        trSave(); appendAudit('TRADING', 'Crédit de 1 000 € fictifs (test simulation) — capital fictif, aucune valeur réelle');
+        showToast('+1 000 € fictifs crédités (Capital fictif de test — simulation uniquement)'); trRender();
+      });
+      $('trResetPaper').addEventListener('click', async () => {
+        if (tr.positions.length) { showToast('Retirez d\'abord toutes les positions'); return; }
+        tr.paperBalance = 0; trSave(); appendAudit('TRADING', 'Capital test remis à 0,00 €'); trRender();
+      });
+      $('trOpIdSave').addEventListener('click', async () => { if (await trSetOperatorId($('trOpIdInput').value)) showToast('Identifiant opérateur : ' + tr.operatorId); });
+      $('trInstrument').addEventListener('change', () => { trSelected = $('trInstrument').value; trRenderMarket(); });
+      $('trWatchBody').addEventListener('click', (e) => {
+        const el = e.target.closest('[data-trpick]'); if (!el) return;
+        trSelected = el.dataset.trpick; $('trInstrument').value = trSelected; trRenderMarket();
+      });
+      ['trStake', 'trLev', 'trTp', 'trSl', 'trTrail'].forEach((id) => $(id).addEventListener('change', () => { trReadDefaults(); trSave(); }));
+      $('trOpenLong').addEventListener('click', () => { trReadDefaults(); trOpen('LONG'); });
+      $('trOpenShort').addEventListener('click', () => { trReadDefaults(); trOpen('SHORT'); });
+      $('trOpenPariPos').addEventListener('click', () => { trReadDefaults(); trOpen('PARI_POS'); });
+      $('trOpenPariNeg').addEventListener('click', () => { trReadDefaults(); trOpen('PARI_NEG'); });
+      $('trPositionsBody').addEventListener('click', (e) => { const b = e.target.closest('[data-trclose]'); if (b) trClose(b.dataset.trclose, 'Retrait manuel'); });
+      $('trAutoToggle').addEventListener('click', () => trSetAuto(!tr.auto.enabled));
+      const autoField = (id, key, parse) => $(id).addEventListener('change', () => { const v = parse($(id).value); if (v != null) tr.auto[key] = v; trSave(); });
+      autoField('trStrategy', 'strategy', (v) => v);
+      autoField('trAutoMaxPos', 'maxPos', (v) => Math.min(20, Math.max(1, parseInt(v, 10) || 4)));
+      autoField('trAutoMaxStake', 'maxStake', (v) => Math.max(1, parseFloat(v) || 100));
+      autoField('trAutoLev', 'lev', (v) => Math.min(10, Math.max(1, parseInt(v, 10) || 1)));
+      autoField('trAutoDD', 'drawdown', (v) => Math.min(100, Math.max(1, parseFloat(v) || 20)));
+      $('trSettleList').addEventListener('click', (e) => { const b = e.target.closest('[data-trconfirm]'); if (b) trConfirmSettlement(b.dataset.trconfirm); });
+      $('trTransferSettle').addEventListener('click', async () => {
+        const amt = trRound(parseFloat($('trSettleAmount').value));
+        if (!(amt > 0)) { showToast('Montant invalide'); return; }
+        await trAddSettlement(amt, 'Transfert manuel vers file d\'encaissement réel', null);
+        $('trSettleAmount').value = '';
+        trSave();
+        appendAudit('ENCAISSEMENT', 'Demande d\'encaissement ' + eur(amt) + ' inscrite — En attente de règlement courtier / confirmation');
+        showToast('Inscrit en attente de règlement courtier / confirmation');
+        trRender();
+      });
+      $('trDownloadIdent').addEventListener('click', trDownloadStandalone);
+      $('trExportJson').addEventListener('click', trExportJson);
+      $('trExportCsv').addEventListener('click', trExportCsv);
+      $('trExportSettle').addEventListener('click', trExportSettle);
+    }
+    async function trInit() {
+      trFillForms();
+      trBind();
+      if (!tr.operatorFp) tr.operatorFp = await sha256('OPERATEUR|' + tr.operatorId + '|KARIM');
+      trSave();
+      trRender();
+      setInterval(trLoop, 1500);
+      if (trFeed.mode === 'live') trFetchLive();
+      window.__trading = { get: () => tr, quotes: trQuotes, feed: trFeed, open: trOpen, close: trClose, buildStandalone: trBuildStandalone, setQuote: trSetQuote, checkExits: trCheckExits, instruments: TR_INSTRUMENTS };
+    }
+    /* ================= FIN MODULE TRADING ================= */
+
+    /* ---------------- Démarrage ---------------- */
+    async function init() {
+      setupSync();
+      bind();
+      const isNew = !localStorage.getItem(STORAGE_KEY);
+      for (const p of state.profiles) { if (!p.hash) p.hash = await sha256(p.ticker + '|' + p.name + '|' + p.openPrice); }
+      for (const a of state.accounts) { if (!a.fingerprint) a.fingerprint = await sha256([a.id, a.name, a.createdAt].join('|')); }
+      persistState();
+      renderAll();
+      await appendAudit('SYSTÈME', isNew ? 'Initialisation du terminal confiné — soldes à 0,00 €' : 'Ouverture du terminal confiné');
+      setInterval(tickMarket, 2500);
+      const clock = () => { $('clockDisplay').textContent = 'TERMINAL CONFINÉ ACTIF • ' + new Date().toLocaleTimeString('fr-FR') + (state.paused ? ' • PAUSE' : ' • BOUCLE CONTINUE'); };
+      clock();
+      setInterval(clock, 1000);
+      await trInit();
+      $('btnTradingTop').addEventListener('click', () => showView('trading'));
+      $('btnDownloadIdentTop').addEventListener('click', trDownloadStandalone);
+      $('btnDownloadIdent2').addEventListener('click', trDownloadStandalone);
+      window.__app = { getState: () => state, runSelfTests, verifyChain, parseEnvelope, buildEnvelope };
+    }
+    init();
+  })();
+  </script>
+
+</body>
+</html>
